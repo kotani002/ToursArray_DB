@@ -562,7 +562,7 @@
           <button type="button" class="btn filter-toggle" id="filter-toggle" aria-expanded="true" aria-controls="filter-body">閉じる</button>
         </div>
         <div id="filter-body">
-        <p class="sub">検索・候補・配列表・件数は、選んだ弾の中だけで表示します。配列①〜⑥・追加配列4・5は弾「S2ツアーズ」（参考サイト「S2弾ツアーズレア配列検索」の6配列②①③④⑤⑥に対応）、S2弾のa〜f配列・レア枠br/erと、カード写真を左上から右へ行ごとに転記したS2 写真1〜14は弾「S2」として登録してあり、各配列表の「弾」から変更できます（変更はこのブラウザに保存され、JSONにも含まれます）。カード名は公式カードリストで弾ごとに紐づけ、検索結果・次表示・配列表にレア度・カード名・キャラ名を表示します（S2ツアーズ=TSSR/TSR/TRの001〜030、S2=UR/SSR/SR/R/N/COの001〜072。S2の73〜84は公式リストに無く未判明）。「すべての弾」では各配列の弾の対応表を使います。</p>
+        <p class="sub">初期表示の弾は「S2ツアーズ」です。検索・候補・配列表・件数は、選んだ弾の中だけで表示します。配列①〜⑥・追加配列4・5は弾「S2ツアーズ」（参考サイト「S2弾ツアーズレア配列検索」の6配列②①③④⑤⑥に対応）、S2弾のa〜f配列・レア枠br/erと、カード写真を左上から右へ行ごとに転記したS2 写真1〜14は弾「S2」として登録してあり、各配列表の「弾」から変更できます（変更はこのブラウザに保存され、JSONにも含まれます）。カード名は公式カードリストで弾ごとに紐づけ、検索結果・次表示・配列表にレア度・カード名・キャラ名を表示します（S2ツアーズ=TSSR/TSR/TRの001〜030、S2=UR/SSR/SR/R/N/COの001〜072。S2の73〜84は公式リストに無く未判明）。「すべての弾」では各配列の弾の対応表を使います。</p>
         <div class="filter-row">
           <div class="filter-field">
             <label for="filter-series">弾</label>
@@ -1142,11 +1142,14 @@
       // extras: 新しく登録した追加配列 [{id, label, cells}]
       // undoStack: 登録前のスナップショット（直前の登録の取り消し用）
       var STORAGE_KEY = "hairetsu-auto-register-v1";
+      // 選択弾のデフォルトは「S2ツアーズ」
+      var DEFAULT_FILTER_SERIES = "S2ツアーズ";
+      var filterDefaultMigrated = false;
       function emptyState() {
         return {
           version: 2, modified: {}, extras: [], undoStack: [], nextExtraNum: 6,
-          meta: {}, customSeries: [], filter: { series: "all" },
-          filterOpen: true
+          meta: {}, customSeries: [], filter: { series: DEFAULT_FILTER_SERIES },
+          filterOpen: true, defaultFilterApplied: true
         };
       }
       // 旧名「S2Ex」は弾「S2ツアーズ」に読み替える。旧データのarrayType（配列種別）は読み込み時に無視する
@@ -1204,6 +1207,12 @@
           if (parsed.filter && typeof parsed.filter === "object") {
             st.filter = { series: normalizeFilterSeries(parsed.filter.series) };
           }
+          // デフォルト変更前の保存データは一度だけ「S2ツアーズ」に上書きする。
+          // 以降はユーザーが選び直した弾をそのまま保存・復元する
+          if (parsed.defaultFilterApplied !== true) {
+            st.filter = { series: DEFAULT_FILTER_SERIES };
+            filterDefaultMigrated = true;
+          }
           if (typeof parsed.filterOpen === "boolean") st.filterOpen = parsed.filterOpen;
           if (Array.isArray(parsed.undoStack)) st.undoStack = parsed.undoStack;
           if (typeof parsed.nextExtraNum === "number" && parsed.nextExtraNum >= 6) st.nextExtraNum = parsed.nextExtraNum;
@@ -1214,6 +1223,7 @@
       function saveState() {
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(regState)); } catch (e) { /* 保存できない環境ではその場限り */ }
       }
+      if (filterDefaultMigrated) saveState();
       function snapshot(label) {
         regState.undoStack.push({
           label: label,
@@ -2162,7 +2172,7 @@
         if (data.filter && typeof data.filter === "object") {
           regState.filter = { series: normalizeFilterSeries(data.filter.series) };
         } else {
-          regState.filter = { series: "all" };
+          regState.filter = { series: DEFAULT_FILTER_SERIES };
         }
         if (typeof data.nextExtraNum === "number" && data.nextExtraNum >= 6) regState.nextExtraNum = data.nextExtraNum;
         saveState();
@@ -2232,7 +2242,7 @@
         regState.extras = [];
         regState.meta = {};
         regState.customSeries = [];
-        regState.filter = { series: "all" };
+        regState.filter = { series: DEFAULT_FILTER_SERIES };
         regState.nextExtraNum = 6;
         saveState();
         rebuildAll();
@@ -2342,7 +2352,7 @@
         var seriesList = allSeries();
         var f = regState.filter || { series: "all" };
         if (f.series !== "all" && seriesList.indexOf(f.series) === -1) {
-          f.series = "all";
+          f.series = seriesList.indexOf(DEFAULT_FILTER_SERIES) !== -1 ? DEFAULT_FILTER_SERIES : "all";
           regState.filter = f;
         }
         filterSeriesEl.innerHTML = "";
