@@ -93,6 +93,9 @@
       }
       .flow .arrow { color: var(--accent); font-weight: 800; }
       .flow .note { font-weight: 500; }
+      .overview-panel { margin-top: 18px; }
+      .overview-panel .flow { margin: 0; }
+      .overview-panel .flow .note { flex-basis: 100%; line-height: 1.65; }
       .layout {
         display: grid;
         grid-template-columns: minmax(320px, 420px) 1fr;
@@ -359,6 +362,9 @@
         .pad button { min-height: 58px; font-size: 1.3rem; }
       }
       .history .num.special { background: var(--yellow-cell); color: var(--yellow-ink); }
+      details.pad-high { margin-top: 8px; }
+      details.pad-high summary { cursor: pointer; font-weight: 800; padding: 8px 2px; color: var(--accent); }
+      details.pad-high .pad { margin-top: 4px; }
       .pad-special {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
@@ -379,6 +385,7 @@
       }
       .pad-special button span { display: block; font-size: 0.72rem; font-weight: 800; }
       .pad-special button:active { transform: scale(0.96); }
+      .pad-special[hidden], details.pad-high[hidden] { display: none; }
       .next-item.special { background: var(--yellow-cell); color: var(--yellow-ink); min-width: 92px; }
       .next-item.special .p { color: var(--yellow-ink); opacity: 0.75; }
       .next-item.special .v { font-size: 0.86rem; padding-top: 4px; }
@@ -402,7 +409,10 @@
         min-width: 0;
       }
       .extra-cell .no { display: block; font-size: 0.62rem; color: var(--muted); font-weight: 700; line-height: 1.25; }
-      .extra-cell .nm { display: block; font-size: 0.6rem; font-weight: 800; line-height: 1.25; white-space: nowrap; }
+      .extra-cell .nm { display: block; font-size: 0.6rem; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
+      .extra-cell .cn { display: block; font-size: 0.56rem; font-weight: 600; color: var(--muted); line-height: 1.3; overflow-wrap: anywhere; }
+      .extra-cell.special .cn, .extra-cell.yellow .cn { color: var(--yellow-ink); opacity: 0.8; }
+      .extra-cell.start .cn { color: var(--accent-ink); opacity: 0.85; }
       .extra-cell.special { background: var(--yellow-cell); color: var(--yellow-ink); }
       .extra-cell.special .no { color: var(--yellow-ink); opacity: 0.7; }
       .extra-cell.preview { box-shadow: inset 0 0 0 2px var(--next-ring); }
@@ -431,11 +441,12 @@
         .extra-grid { grid-template-columns: repeat(5, 1fr); }
         .extra-cell .nm { font-size: 0.52rem; letter-spacing: -0.02em; }
       }
-      .history .num small { display: block; font-size: 0.62rem; font-weight: 700; line-height: 1.2; opacity: 0.85; }
+      .history .num small { display: block; font-size: 0.62rem; font-weight: 700; line-height: 1.25; opacity: 0.85; max-width: 170px; overflow-wrap: anywhere; }
       .pad button .pn { display: block; font-size: 1.22rem; line-height: 1.15; }
-      .pad button .pc { display: block; font-size: 0.6rem; font-weight: 700; color: var(--muted); line-height: 1.2; white-space: nowrap; }
+      .pad button .pc { display: block; font-size: 0.58rem; font-weight: 700; color: var(--muted); line-height: 1.25; overflow-wrap: anywhere; }
       .pad button:active .pc { color: var(--accent-ink); }
-      .next-item .c { font-size: 0.62rem; font-weight: 700; color: var(--muted); line-height: 1.25; white-space: nowrap; }
+      .next-item .c { font-size: 0.62rem; font-weight: 700; color: var(--muted); line-height: 1.3; max-width: 148px; overflow-wrap: anywhere; }
+      .next-item.first .c { max-width: 168px; }
       .next-item.special .c { color: var(--yellow-ink); opacity: 0.8; }
       .ref-panel { margin-top: 18px; }
       .ref-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
@@ -505,6 +516,15 @@
         .register-grid { grid-template-columns: minmax(0, 1fr); }
       }
       .filter-panel { margin-bottom: 18px; }
+      .filter-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+      .filter-head h2 { margin: 0; }
+      .filter-summary {
+        background: var(--accent-soft); color: var(--ink); font-weight: 800;
+        font-size: 0.88rem; border-radius: 999px; padding: 4px 12px;
+      }
+      .filter-toggle { margin-left: auto; min-height: 44px; }
+      #filter-body { margin-top: 12px; }
+      #filter-body[hidden] { display: none; }
       .filter-row { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: end; }
       .filter-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
       .filter-field > span, .filter-field > label { font-size: 0.82rem; font-weight: 800; color: var(--muted); }
@@ -512,15 +532,8 @@
         min-height: 48px; border: 1px solid var(--line); border-radius: 12px;
         background: var(--panel-2); color: var(--ink); padding: 8px 12px; font: inherit; max-width: 100%;
       }
-      .segmented { display: flex; flex-wrap: wrap; gap: 6px; }
-      .segmented button {
-        min-height: 48px; padding: 8px 16px; border-radius: 999px;
-        border: 1px solid var(--line); background: var(--panel-2); color: var(--ink);
-        font-weight: 800; touch-action: manipulation;
-      }
-      .segmented button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-      .filter-count { margin: 12px 0 0; color: var(--muted); font-size: 0.92rem; line-height: 1.6; }
-      .filter-count strong { color: var(--ink); }
+      .filter-message { margin: 12px 0 0; color: var(--muted); font-size: 0.92rem; line-height: 1.6; }
+      .filter-message[hidden] { display: none; }
       .add-series-row { display: flex; gap: 8px; flex-wrap: wrap; }
       .add-series-row input { flex: 1 1 140px; min-width: 0; }
       .seq-meta {
@@ -542,33 +555,18 @@
   </head>
   <body>
     <main class="wrap">
-      <div class="flow" id="flow" aria-label="配列の流れ">
-        <span class="step">配列①</span>
-        <span class="step">配列②（u配列）</span>
-        <span class="step">配列③（v配列）</span>
-        <span class="step">配列④</span>
-        <span class="step">配列⑤（z配列）</span>
-        <span class="step">配列⑥</span>
-        <span class="step">追加配列4</span>
-        <span class="step">追加配列5</span>
-        <span class="note">配列①〜⑥は各々別々の100枚配列で、列同士はつながっていません。空欄は未判明としてNO.を保持し、検索では一致しません。「?」付きは不確かな値で、その値では検索に一致しますが表示で区別します。追加配列4・5は独立枠です（8本・全628位置、判明564・?21・未判明43）</span>
-      </div>
-
       <section class="panel filter-panel" aria-labelledby="filter-heading">
-        <h2 id="filter-heading">弾・配列種別で絞り込む</h2>
-        <p class="sub">検索・候補・配列表・件数は、選んだ弾と種別（通常配列／ツアーズ配列）の中だけで表示します。既存の配列①〜⑥・追加配列4・5は弾「S2Ex」・通常配列として仮置きしてあり、各配列表の「弾・種別」から変更できます（変更はこのブラウザに保存され、JSONにも含まれます）。</p>
+        <div class="filter-head">
+          <h2 id="filter-heading">弾で絞り込む</h2>
+          <span class="filter-summary" id="filter-summary" aria-live="polite"></span>
+          <button type="button" class="btn filter-toggle" id="filter-toggle" aria-expanded="true" aria-controls="filter-body">閉じる</button>
+        </div>
+        <div id="filter-body">
+        <p class="sub">検索・候補・配列表・件数は、選んだ弾の中だけで表示します。配列①〜⑥・追加配列4・5は弾「S2ツアーズ」（参考サイト「S2弾ツアーズレア配列検索」の6配列②①③④⑤⑥に対応）、S2弾のa〜f配列・レア枠br/erと、カード写真を左上から右へ行ごとに転記したS2 写真1〜14は弾「S2」として登録してあり、各配列表の「弾」から変更できます（変更はこのブラウザに保存され、JSONにも含まれます）。カード名は公式カードリストで弾ごとに紐づけ、検索結果・次表示・配列表にレア度・カード名・キャラ名を表示します（S2ツアーズ=TSSR/TSR/TRの001〜030、S2=UR/SSR/SR/R/N/COの001〜072。S2の73〜84は公式リストに無く未判明）。「すべての弾」では各配列の弾の対応表を使います。</p>
         <div class="filter-row">
           <div class="filter-field">
             <label for="filter-series">弾</label>
             <select id="filter-series" aria-label="弾を選択"></select>
-          </div>
-          <div class="filter-field">
-            <span id="filter-type-label">配列種別</span>
-            <div class="segmented" role="group" aria-labelledby="filter-type-label">
-              <button type="button" data-filter-type="all" aria-pressed="true">すべて</button>
-              <button type="button" data-filter-type="normal" aria-pressed="false">通常配列</button>
-              <button type="button" data-filter-type="tours" aria-pressed="false">ツアーズ配列</button>
-            </div>
           </div>
           <div class="filter-field">
             <label for="new-series-input">新しい弾を追加</label>
@@ -578,25 +576,30 @@
             </div>
           </div>
         </div>
-        <p class="filter-count" id="filter-count" aria-live="polite"></p>
+        <p class="filter-message" id="filter-message" aria-live="polite" hidden></p>
+        </div>
       </section>
 
       <div class="layout">
         <section class="panel input-panel" aria-labelledby="input-heading">
           <h2 id="input-heading">出た数字を順に入力</h2>
-          <p class="sub">数字をタップするたびに、並びが一致する位置を検索します。入力を増やすほど候補が絞り込まれます。</p>
+          <p class="sub" id="input-sub">数字をタップするたびに、並びが一致する位置を検索します。入力を増やすほど候補が絞り込まれます。</p>
 
           <div class="history-label">入力履歴</div>
           <div class="history" id="history" aria-live="polite"></div>
 
           <div class="text-row">
             <input id="text-input" type="text" inputmode="numeric" autocomplete="off"
-              placeholder="テキスト入力も可（例：18 29 11／001 002 003 004 005 009 010 030）"
+              placeholder="テキスト入力も可（例：18 29 11／S2は 8 27 15 5 6 9／001 002 003 004 005 009 010 030）"
               aria-label="数字をスペースやカンマ区切りで入力" />
           </div>
 
-          <div class="pad" id="pad" role="group" aria-label="数字パッド"></div>
-          <div class="pad-special" role="group" aria-label="特殊トークン">
+          <div class="pad" id="pad" role="group" aria-label="数字パッド（1〜30）"></div>
+          <details class="pad-high" id="pad-high-details">
+            <summary id="pad-high-summary">31〜84のパッド</summary>
+            <div class="pad" id="pad-high" role="group" aria-label="数字パッド（31〜84）"></div>
+          </details>
+          <div class="pad-special" id="pad-special" role="group" aria-label="特殊トークン">
             <button type="button" data-token="001">001<span>TSSR春香</span></button>
             <button type="button" data-token="002">002<span>TSSR凛</span></button>
             <button type="button" data-token="003">003<span>TSSR未来</span></button>
@@ -626,7 +629,7 @@
 
       <section class="panel register-panel" aria-labelledby="register-heading">
         <h2 id="register-heading">自動登録（画像・番号列を投げる）</h2>
-        <p class="sub">引いたカードの番号列を貼って「自動登録」を押すと、同じ弾・同じ配列種別（通常配列／ツアーズ配列）の既存配列とだけ照合します。完全に重なる並びは同じものとして扱い、既知の並びと重なって空欄へ延びる場合はその位置へ記録し、どこにも矛盾なくはまらなければ新しい追加配列として登録します。登録分はこのブラウザに保存され、検索・次の数字・配列表の強調にすぐ反映されます。</p>
+        <p class="sub">引いたカードの番号列を貼って「自動登録」を押すと、同じ弾の既存配列とだけ照合します。完全に重なる並びは同じものとして扱い、既知の並びと重なって空欄へ延びる場合はその位置へ記録し、どこにも矛盾なくはまらなければ新しい追加配列として登録します。登録分はこのブラウザに保存され、検索・次の数字・配列表の強調にすぐ反映されます。</p>
         <div class="register-selects">
           <div class="filter-field">
             <label for="register-series">登録する弾</label>
@@ -636,17 +639,10 @@
             <label for="register-series-new">新しい弾名（入力すると優先）</label>
             <input type="text" id="register-series-new" placeholder="例：S3Ex" autocomplete="off" maxlength="30" />
           </div>
-          <div class="filter-field">
-            <label for="register-type">登録する配列種別</label>
-            <select id="register-type" aria-label="登録する配列種別を選択">
-              <option value="normal">通常配列</option>
-              <option value="tours">ツアーズ配列</option>
-            </select>
-          </div>
         </div>
         <div class="register-grid">
           <div>
-            <label for="register-input">番号列（カンマ・空白・改行区切り。001・002・003・004・005・009・010・030も可。候補は 7/8、不確かな値は 14? の形）</label>
+            <label for="register-input">番号列（カンマ・空白・改行区切り。1〜99、特殊トークン001・002・003・004・005・009・010・030も可。30はS2弾の30番、030は冬優子パラレルとして区別します。候補は 7/8、不確かな値は 14? の形）</label>
             <textarea id="register-input" placeholder="例：21, 29, 17, 24, 11, 26, 16, 23, 25, 27, 7, 13, 20" autocomplete="off"></textarea>
             <div class="btn-row">
               <button type="button" class="btn primary" id="register-btn">自動登録する</button>
@@ -685,7 +681,7 @@
 
       <section class="panel table-panel" aria-labelledby="table-heading">
         <h2 id="table-heading">配列表</h2>
-        <p class="sub">配列①〜⑥は各々別々の100枚配列です。表の空欄は「未判明」としてNO.を保持し、検索ではどの数字とも一致しません。更新版の表で②は全100位置、④はNO.67〜84、⑥はNO.51〜79などが埋まりました。判明分は①70・②100・③100・④85・⑤89・⑥92位置で、①には不確かな「?」が21位置あります（①〜⑥合計は判明536・?21・未判明43）。候補は①NO.61「27,28」と④NO.19「7,8」です。カード裏面写真の束1〜9（下から上）は配列②NO.1〜87に一致し、②の候補NO.10・35・42・47・56を20・002・29・28・18に解決しました。ただし束1先頭の18（②NO.1=19と矛盾）と束5のNO.48相当の18（②NO.48=19と矛盾）は採用せず、要確認として残しています。①NO.31=25・NO.32=030は、要確認として位置を明記します（更新版の表でもNO.31=25、黄色の030はNO.32で、既存と一致）。カード裏面の並び6・14・15・11・19・24・13は①NO.93〜99の「?」と完全に一致したため、その7位置は確定として統合し、追加配列にはしていません（次はNO.100=20?）。旧追加配列4は、表の⑥NO.65〜69（23・7・24・13・16）が先頭5件（19・22・17・8・26）と異なるため、⑥への統合を取り消して独立枠に戻しました（末尾10件は⑥NO.70〜79と一致）。追加配列4・5を含めると全8本・628位置、判明564・?21・未判明43です。</p>
+        <p class="sub">配列①〜⑥は各々別々の100枚配列です。表の空欄は「未判明」としてNO.を保持し、検索ではどの数字とも一致しません。更新版の表に加え、参考サイト「S2弾ツアーズレア配列検索」（https://kunima19.github.io/TOURS_array_TR/ ）の6配列（サイト順②①③④⑤⑥が配列①〜⑥に対応）で空欄を補完しました（①NO.83〜91、⑤NO.90〜100、⑥NO.80〜87）。判明分は①79・②100・③100・④85・⑤100・⑥100位置で、①には不確かな「?」が21位置あります（①〜⑥合計は判明564・?21・未判明15）。候補は①NO.61「27,28」と④NO.19「7,8」で、どちらもサイトでは「000」特殊枠のため候補のまま保持しています。サイトの「000」は特殊枠候補として扱い、既存値がある位置（①NO.11=26・31=25、②NO.10=20・34=22・68=21、③NO.14=24・72=18、⑤NO.26=20・88=29、⑥NO.21=27・97=24）は既存を保持しました。④末尾のサイト値「0」×15は未判明として扱っています。既存（表・写真）とサイトが矛盾する箇所は既存を優先し、各配列表の説明に注記しました。カード裏面写真の束1〜9（下から上）は配列②NO.1〜87に一致し、②の候補NO.10・35・42・47・56を20・002・29・28・18に解決しました。ただし束1先頭の18（②NO.1=19と矛盾）と束5のNO.48相当の18（②NO.48=19と矛盾）は採用せず、要確認として残しています。①NO.31=25・NO.32=030は、要確認として位置を明記します（更新版の表でもNO.31=25、黄色の030はNO.32で、既存と一致）。カード裏面の並び6・14・15・11・19・24・13は①NO.93〜99の「?」と完全に一致したため、その7位置は確定として統合し、追加配列にはしていません（次はNO.100=20?）。旧追加配列4は、表の⑥NO.65〜69（23・7・24・13・16）が先頭5件（19・22・17・8・26）と異なるため、⑥への統合を取り消して独立枠に戻しました（末尾10件は⑥NO.70〜79と一致）。補完後も追加配列4・5が①〜⑥のどこかに完全一致する区間はなかったため、統合せず独立枠のままです。追加配列4・5を含めるとS2ツアーズは8本・628位置（判明592・?21・未判明15）です。S2弾はa〜f配列（各100位置）とレア枠br/er（各13位置）の8本・626位置（判明150・未判明476）に、カード写真14枚を左上から右へ行ごとに転記したS2 写真1〜14（14本・414位置・判明403・未判明11）を加え、22本・1040位置（判明553・未判明487）です。写真の番号不明位置のうち、公式カードリストでCO「トリックオアトリート!」と確認できた34位置は番号を補完しました（例：最上静香=43）。残る11位置は番号不明のため未判明として保持し、検索では一致しません（キャラ名を注記として付け、各配列表のセルと説明に表示します。写真10 NO.10は黛冬優子（不確か）です）。写真1は5枚ごとの右端列を除くとe配列NO.1〜40と、写真2は同じくe配列NO.41〜47・49〜56と完全一致しますが、転記どおり独立配列として登録しています。全体では30本・1668位置（判明1145・?21・未判明502）です。</p>
         <div class="legend">
           <span><i class="start"></i>候補の開始位置</span>
           <span><i class="match"></i>入力と一致した範囲</span>
@@ -694,43 +690,109 @@
           <span><i class="uncertain"></i>?付き（不確か・検索には一致）</span>
         </div>
         <div class="empty-state" id="table-empty" hidden></div>
-        <h3 id="h-s1">配列①（100位置・判明70・?21）</h3>
-        <p class="sub">NO.1〜62・92〜99が判明し、NO.63〜82とNO.100は「?」付きの不確かな値、NO.83〜91は未判明です。NO.12=004（櫻木真乃）、NO.31=25、NO.32=030（冬優子パラレル・要確認として位置を明記）、NO.61は候補「27,28」、NO.62=001（天海春香）、NO.92=003（春日未来）。NO.63〜70は14?・15?・13?・16?・11?・12?・29?・24?、NO.71〜82は22?・17?・20?・19?・18?・23?・27?・8?・28?・25?・7?・26?です。NO.93〜99はカード裏面写真の6・14・15・11・19・24・13で確定し、NO.100=20?が残ります。「?」はその値で検索に一致します。</p>
+        <h3 id="h-s1">配列①（100位置・判明79・?21）</h3>
+        <p class="sub">NO.1〜62・83〜99が判明し、NO.63〜82とNO.100は「?」付きの不確かな値です（未判明なし）。NO.83〜91（8・18・23・16・24・28・17・20・7）は参考サイトのデータで補完しました。NO.12=004（櫻木真乃）、NO.31=25、NO.32=030（冬優子パラレル・要確認として位置を明記）、NO.61は候補「27,28」、NO.62=001（天海春香）、NO.92=003（春日未来）。NO.63〜70は14?・15?・13?・16?・11?・12?・29?・24?、NO.71〜82は22?・17?・20?・19?・18?・23?・27?・8?・28?・25?・7?・26?です。NO.93〜99はカード裏面写真の6・14・15・11・19・24・13で確定し、NO.100=20?が残ります。「?」はその値で検索に一致します。サイトとの矛盾（既存優先）：NO.11=26・NO.31=25・NO.61候補「27,28」はサイトでは「000」特殊枠、NO.63〜82の「?」値（14?・15?・13?・16?・11?・12?・29?・24?・22?・17?・20?・19?・18?・23?・27?・8?・28?・25?・7?・26?）に対してサイトは19・11・22・25・23・7・8・17・26・24・6・20・28・13・25・19・12・22・15・11、NO.93〜100の既存値（6・14・15・11・19・24・13・20?）に対してサイトは27・13・29・12・14・26・6・21で、いずれも表・写真の既存値を保持しています。</p>
         <div class="extra-grid" id="grid-s1" aria-label="配列①の表"></div>
         <h3 id="h-s2">配列②（u配列・100位置・判明100）</h3>
-        <p class="sub">NO.1〜100すべて判明しました。カード裏面写真の束1〜9（下から上：束1=NO.1〜10、束2=NO.11〜20、束3=NO.21〜30、束4=NO.31〜40、束5=NO.41〜50、束6=NO.51〜60、束7=NO.61〜70、束8=NO.71〜80、束9=NO.81〜87）がこの配列に一致し、表の候補はNO.10=20・NO.35=002（渋谷凛）・NO.42=29・NO.47=28・NO.56=18に解決しました。矛盾したのは束1先頭の18（NO.1=19）と束5のNO.48相当の18（NO.48=19）の2か所で、どちらも採用せず要確認としています。更新版の表でNO.36〜68・70が埋まり、NO.70=24・NO.71〜79は15・11・20・27・23・21・19・17・14、NO.80=25と位置が修正されました（従来は24をNO.71としていました）。NO.11=001（天海春香）、NO.69=010（星井美希）、NO.87=030（冬優子パラレル）、NO.88〜100は21・29・17・24・11・26・16・23・25・27・20・13・7です。追加配列5はNO.88〜100と先頭10件一致、末尾3件は逆順で不一致のため独立枠のままです。</p>
+        <p class="sub">NO.1〜100すべて判明しました。カード裏面写真の束1〜9（下から上：束1=NO.1〜10、束2=NO.11〜20、束3=NO.21〜30、束4=NO.31〜40、束5=NO.41〜50、束6=NO.51〜60、束7=NO.61〜70、束8=NO.71〜80、束9=NO.81〜87）がこの配列に一致し、表の候補はNO.10=20・NO.35=002（渋谷凛）・NO.42=29・NO.47=28・NO.56=18に解決しました。矛盾したのは束1先頭の18（NO.1=19）と束5のNO.48相当の18（NO.48=19）の2か所で、どちらも採用せず要確認としています。更新版の表でNO.36〜68・70が埋まり、NO.70=24・NO.71〜79は15・11・20・27・23・21・19・17・14、NO.80=25と位置が修正されました（従来は24をNO.71としていました）。NO.11=001（天海春香）、NO.69=010（星井美希）、NO.87=030（冬優子パラレル）、NO.88〜100は21・29・17・24・11・26・16・23・25・27・20・13・7です。追加配列5はNO.88〜100と先頭10件一致、末尾3件は逆順で不一致のため独立枠のままです。参考サイトとはNO.10=20・NO.34=22・NO.68=21がサイト「000」特殊枠である点を除き全位置一致しました。</p>
         <div class="extra-grid" id="grid-s2" aria-label="配列②（u配列）の表"></div>
         <h3 id="h-s3">配列③（v配列・100位置・判明100）</h3>
-        <p class="sub">NO.1〜100すべて判明。NO.15=005（月村手毬）、NO.47=004（櫻木真乃）、NO.73=002（渋谷凛）、NO.96=009（黛冬優子）、NO.97=24（菊地真）、NO.98=26（最上静香）、NO.99=13（黛冬優子）、NO.100=28（小宮果穂）。末尾4件はカード90枚の写真（NO.11〜100）で確認しました。表の候補「7,8,22,24」（NO.14）と「18,19,21」（NO.72）は、既存のv転記で24と18に解決済みです。</p>
+        <p class="sub">NO.1〜100すべて判明。NO.15=005（月村手毬）、NO.47=004（櫻木真乃）、NO.73=002（渋谷凛）、NO.96=009（黛冬優子）、NO.97=24（菊地真）、NO.98=26（最上静香）、NO.99=13（黛冬優子）、NO.100=28（小宮果穂）。末尾4件はカード90枚の写真（NO.11〜100）で確認しました。表の候補「7,8,22,24」（NO.14）と「18,19,21」（NO.72）は、既存のv転記で24と18に解決済みです。参考サイトとの矛盾（既存優先）：NO.14=24・NO.72=18はサイトでは「000」特殊枠、NO.97〜100の写真確認値24・26・13・28に対してサイトは16・7・17・22で、写真の既存値を保持しています。</p>
         <div class="extra-grid" id="grid-s3" aria-label="配列③（v配列）の表"></div>
         <h3 id="h-s4">配列④（100位置・判明85）</h3>
-        <p class="sub">NO.1〜85が判明し、NO.86〜100は未判明です。更新版の表でNO.67〜84（25・27・17・29・24・6・8・21・13・7・28・23・18・11・26・25・12・15）が埋まりました。NO.19は候補「7,8」、NO.20=010（星井美希）、NO.52=001（天海春香）、NO.66=009（黛冬優子）、NO.85=004（櫻木真乃）。</p>
+        <p class="sub">NO.1〜85が判明し、NO.86〜100は未判明です。更新版の表でNO.67〜84（25・27・17・29・24・6・8・21・13・7・28・23・18・11・26・25・12・15）が埋まりました。NO.19は候補「7,8」、NO.20=010（星井美希）、NO.52=001（天海春香）、NO.66=009（黛冬優子）、NO.85=004（櫻木真乃）。参考サイトとの矛盾（既存優先）：NO.19候補「7,8」はサイトでは「000」特殊枠のため候補のまま保持し、NO.59=29に対してサイトは28で既存値を保持しています。NO.86〜100はサイトでも「0」×15のため未判明のままです。</p>
         <div class="extra-grid" id="grid-s4" aria-label="配列④の表"></div>
-        <h3 id="h-s5">配列⑤（z配列・100位置・判明89）</h3>
-        <p class="sub">NO.1〜89が判明し、90〜100は未判明。NO.27=003（春日未来）、NO.39=005（月村手毬）、NO.59=030（冬優子パラレル）、NO.89=010（星井美希）。表の候補「15,19,20」（NO.26）と「001,003」（NO.27）は、既存のz転記で20と003に解決済みです。</p>
+        <h3 id="h-s5">配列⑤（z配列・100位置・判明100）</h3>
+        <p class="sub">NO.1〜100すべて判明しました。NO.90〜100（14・12・21・16・6・25・22・13・27・28・24）は参考サイトのデータで補完しました。NO.27=003（春日未来）、NO.39=005（月村手毬）、NO.59=030（冬優子パラレル）、NO.89=010（星井美希）。表の候補「15,19,20」（NO.26）と「001,003」（NO.27）は、既存のz転記で20と003に解決済みです。サイトとの矛盾（既存優先）：NO.26=20・NO.88=29はサイトでは「000」特殊枠、NO.67=7に対してサイトは8で既存値を保持しています。</p>
         <div class="extra-grid" id="grid-s5" aria-label="配列⑤（z配列）の表"></div>
-        <h3 id="h-s6">配列⑥（100位置・判明92）</h3>
-        <p class="sub">NO.1〜79・88〜100が判明し、NO.80〜87は未判明です。更新版の表でNO.51〜79が埋まり、NO.46〜51は28・19・6・7・25・18に修正されました（従来は19・28・6・7・18でNO.51は空欄）。NO.65〜69は23・7・24・13・16で、旧追加配列4の先頭5件とは異なるため、追加配列4は独立枠に戻しました。NO.22は表では黄色9ですが、カード写真で030（冬優子パラレル）と確認済みのため030を維持しています。NO.42=003（春日未来）、NO.79=002（渋谷凛）、NO.98=005（月村手毬）。表の候補「18,19」（NO.6）と「27,28,29」（NO.21）は既存転記で19と27に解決済みです。</p>
+        <h3 id="h-s6">配列⑥（100位置・判明100）</h3>
+        <p class="sub">NO.1〜100すべて判明しました。NO.80〜87（29・21・23・18・22・11・7・13）は参考サイトのデータで補完しました。更新版の表でNO.51〜79が埋まり、NO.46〜51は28・19・6・7・25・18に修正されました（従来は19・28・6・7・18でNO.51は空欄）。NO.65〜69は23・7・24・13・16で、旧追加配列4の先頭5件とは異なるため、追加配列4は独立枠に戻しました。NO.22は表では黄色9ですが、カード写真で030（冬優子パラレル）と確認済みのため030を維持しています。NO.42=003（春日未来）、NO.79=002（渋谷凛）、NO.98=005（月村手毬）。表の候補「18,19」（NO.6）と「27,28,29」（NO.21）は既存転記で19と27に解決済みです。サイトとの矛盾（既存優先）：NO.21=27・NO.97=24はサイトでは「000」特殊枠、NO.22=030（写真確認済み）に対してサイトは009、NO.39=16に対してサイトは18で、いずれも既存値を保持しています。</p>
         <div class="extra-grid" id="grid-s6" aria-label="配列⑥の表"></div>
         <h3 id="h-extra4">追加配列4（15位置・判明15）</h3>
-        <p class="sub">並びは19・22・17・8・26・27・15・11・28・6・26・19・12・14・002（渋谷凛）です。末尾10件は配列⑥NO.70〜79と一致しますが、先頭5件は表の⑥NO.65〜69（23・7・24・13・16）と異なり、⑥NO.60〜64とは一致するものの連続した区間にはならないため、⑥へは統合せず独立枠として記録し直しました。</p>
+        <p class="sub">並びは19・22・17・8・26・27・15・11・28・6・26・19・12・14・002（渋谷凛）です。末尾10件は配列⑥NO.70〜79と一致しますが、先頭5件は表の⑥NO.65〜69（23・7・24・13・16）と異なり、⑥NO.60〜64とは一致するものの連続した区間にはならないため、⑥へは統合せず独立枠として記録し直しました。参考サイトで⑥NO.80〜87を補完した後も、①〜⑥のどこかに完全一致する区間はないため、独立枠のまま弾「S2ツアーズ」として登録しています。</p>
         <div class="extra-grid" id="grid-extra4" aria-label="追加配列4の表"></div>
         <h3 id="h-extra5">追加配列5（13位置・判明13）</h3>
-        <p class="sub">配列の末尾まで引いた断片です。並びは21・29・17・24・11・26・16・23・25・27・7・13・20で、②NO.88〜100と先頭10件一致、末尾3件は逆順で不一致です。完全な被りではないため、②へは統合せず独立枠として元の並びで記録しています。</p>
+        <p class="sub">配列の末尾まで引いた断片です。並びは21・29・17・24・11・26・16・23・25・27・7・13・20で、②NO.88〜100と先頭10件一致、末尾3件は逆順で不一致です。完全な被りではないため、②へは統合せず独立枠として元の並びで記録しています。参考サイト補完後も①〜⑥のどこかに完全一致する区間はないため、独立枠のまま弾「S2ツアーズ」として登録しています。</p>
         <div class="extra-grid" id="grid-extra5" aria-label="追加配列5の表"></div>
+        <h3 id="h-s2-a">S2 a配列（100位置・判明2）</h3>
+        <p class="sub">note「【ツアマス】S2弾 配列一覧」無料部分のSSR配置一覧から、位置が判明している分だけ登録しました。NO.1=20（春日未来）、NO.81=59（神崎蘭子）。他は未判明としてNO.を保持し、検索では一致しません。SSRの配置（位置不明のものが多い）は登録していません。</p>
+        <div class="extra-grid" id="grid-s2-a" aria-label="S2 a配列の表"></div>
+        <h3 id="h-s2-b">S2 b配列（100位置・判明57）</h3>
+        <p class="sub">無料部分で詳細が公開されている前半56枚（NO.1〜56）と、NO.81=32（八宮めぐる）を登録しました。NO.19は候補「51,52,10」、NO.40は候補「20,21,35」、NO.41は候補「64,68,65,67」（SSR枠で報告により異なる）です。NO.57〜80・82〜100は未判明です。</p>
+        <div class="extra-grid" id="grid-s2-b" aria-label="S2 b配列の表"></div>
+        <h3 id="h-s2-br">S2 br配列（レア枠・13位置・判明13）</h3>
+        <p class="sub">b配列のレア枠（br1〜br13）を別配列として登録しました。並びは13・38・59・49・41・48・28・39・候補「29,30」・50・27・45・56です。</p>
+        <div class="extra-grid" id="grid-s2-br" aria-label="S2 br配列（レア枠）の表"></div>
+        <h3 id="h-s2-c">S2 c配列（100位置・判明4）</h3>
+        <p class="sub">位置が判明している分だけ登録しました。NO.1=36（山下次郎）、NO.18=25（最上静香）、NO.57は候補「1,57」、NO.81=17（本田未央）。他は未判明です。</p>
+        <div class="extra-grid" id="grid-s2-c" aria-label="S2 c配列の表"></div>
+        <h3 id="h-s2-d">S2 d配列（100位置・判明2）</h3>
+        <p class="sub">位置が判明している分だけ登録しました。NO.1=27（天海春香）、NO.81=21（小宮果穂）。他は未判明です。</p>
+        <div class="extra-grid" id="grid-s2-d" aria-label="S2 d配列の表"></div>
+        <h3 id="h-s2-e">S2 e配列（100位置・判明57）</h3>
+        <p class="sub">無料部分で詳細が公開されている前半56枚（NO.1〜56）と、NO.81=13（天海春香）を登録しました。NO.47は候補「15,19,17」、NO.48=23（風野火織・SSR）です。NO.57〜80・82〜100は未判明です。</p>
+        <div class="extra-grid" id="grid-s2-e" aria-label="S2 e配列の表"></div>
+        <h3 id="h-s2-er">S2 er配列（レア枠・13位置・判明13）</h3>
+        <p class="sub">e配列のレア枠（er1〜er13）を別配列として登録しました。並びは28・43・5・13・48・50・11・41・29・45・47・54・59です。</p>
+        <div class="extra-grid" id="grid-s2-er" aria-label="S2 er配列（レア枠）の表"></div>
+        <h3 id="h-s2-f">S2 f配列（100位置・判明2）</h3>
+        <p class="sub">位置が判明している分だけ登録しました。NO.1=18（最上静香）、NO.81=31（伊吹翼）。他は未判明です。</p>
+        <div class="extra-grid" id="grid-s2-f" aria-label="S2 f配列の表"></div>
+        <h3 id="h-s2-photo1">S2 写真1（50位置・判明50）</h3>
+        <p class="sub">ユーザーのカード写真を左上から右へ行ごとの順で転記しました。公式カードリストでCO「トリックオアトリート!」と確認し、NO.10=43（最上静香）・NO.25=48（藤田ことね）・NO.40=41（本田未央）・NO.50=45（小宮果穂）を補完しました。未判明はありません。照合注記：5枚ごとの右端列を除いた40枚はS2 e配列NO.1〜40と完全一致し、右端列10枚（28・43・5・13・48・50・11・41・29・45）はer配列NO.1〜10と完全一致します。ただし転記どおり行ごとの並びのまま独立配列として登録し、e/erへは統合していません。</p>
+        <div class="extra-grid" id="grid-s2-photo1" aria-label="S2 写真1の表"></div>
+        <h3 id="h-s2-photo2">S2 写真2（50位置・判明47）</h3>
+        <p class="sub">ユーザーのカード写真を左上から右へ行ごとの順で転記しました。公式カードリストでCO「トリックオアトリート!」と確認し、NO.5=47（月村手毬）・NO.20=42（春日未来）・NO.35=46（花海咲季）・NO.50=44（櫻木真乃）を補完しました。NO.9・NO.30・NO.48は番号不明のため未判明としてNO.を保持し（キャラ注記：NO.9周防桃子・NO.30渋谷凛・NO.48桜庭薫）、検索では一致しません（不確かな「値?」とは別扱いです）。照合注記：5枚ごとの右端列を除くと、先頭7枚はS2 e配列NO.41〜47（NO.47は候補「15,19,17」の17）と一致し、NO.9（右端列を除いた8枚目）の未判明を挟んで続く8枚はe配列NO.49〜56と完全一致します。右端列の先頭3枚（47・54・59）はer配列NO.11〜13と一致します。ただし転記どおり行ごとの並びのまま独立配列として登録し、e/erへは統合していません。</p>
+        <div class="extra-grid" id="grid-s2-photo2" aria-label="S2 写真2の表"></div>
+        <h3 id="h-s2-photo3">S2 写真3（25位置・判明24）</h3>
+        <p class="sub">ユーザーのカード写真を左上から右へ行ごとの順で転記しました。公式カードリストでCO「トリックオアトリート!」と確認し、NO.10=43（最上静香）・NO.25=38（萩原雪歩）を補完しました。NO.15は番号不明のため未判明としてNO.を保持し（キャラ注記：NO.15天道輝）、検索では一致しません（不確かな「値?」とは別扱いです）。照合注記：転記どおりの並びでは、既存のS2 a〜f／br／er配列と4枚以上連続して完全一致する区間はありませんでした。</p>
+        <div class="extra-grid" id="grid-s2-photo3" aria-label="S2 写真3の表"></div>
+        <h3 id="h-s2-photo4">S2 写真4（25位置・判明24）</h3>
+        <p class="sub">ユーザーのカード写真を左上から右へ行ごとの順で転記しました。公式カードリストでCO「トリックオアトリート!」と確認し、NO.15=40（渋谷凛）・NO.25=37（水瀬伊織）を補完しました。NO.12は番号不明のため未判明としてNO.を保持し（キャラ注記：NO.12最上静香）、検索では一致しません（不確かな「値?」とは別扱いです）。照合注記：転記どおりの並びでは、既存のS2 a〜f／br／er配列と4枚以上連続して完全一致する区間はありませんでした。</p>
+        <div class="extra-grid" id="grid-s2-photo4" aria-label="S2 写真4の表"></div>
+        <h3 id="h-s2-photo5">S2 写真5（25位置・判明25）</h3>
+        <p class="sub">ユーザーのカード写真を左上から右へ行ごとの順で転記しました。公式カードリストでCO「トリックオアトリート!」と確認し、NO.15=44（櫻木真乃）・NO.25=46（花海咲季）を補完しました。未判明はありません。照合注記：転記どおりの並びでは、既存のS2 a〜f／br／er配列と4枚以上連続して完全一致する区間はありませんでした。</p>
+        <div class="extra-grid" id="grid-s2-photo5" aria-label="S2 写真5の表"></div>
+        <h3 id="h-s2-photo6">S2 写真6（25位置・判明24）</h3>
+        <p class="sub">ユーザーのカード写真を左上から右へ行ごとの順で転記しました。公式カードリストでCO「トリックオアトリート!」と確認し、NO.10=41（本田未央）・NO.20=45（小宮果穂）・NO.25=44（櫻木真乃）を補完しました。NO.1は番号不明のため未判明としてNO.を保持し（キャラ注記：NO.1花海咲季）、検索では一致しません（不確かな「値?」とは別扱いです）。照合注記：転記どおりの並びでは、既存のS2 a〜f／br／er配列と4枚以上連続して完全一致する区間はありませんでした。</p>
+        <div class="extra-grid" id="grid-s2-photo6" aria-label="S2 写真6の表"></div>
+        <h3 id="h-s2-photo7">S2 写真7（35位置・判明35）</h3>
+        <p class="sub">ユーザーのカード写真を左上から右へ行ごとの順で転記しました。公式カードリストでCO「トリックオアトリート!」と確認し、NO.20=46（花海咲季）・NO.30=40（渋谷凛）を補完しました。未判明はありません。照合注記：転記どおりの並びでは、既存のS2 a〜f／br／er配列と4枚以上連続して完全一致する区間はありませんでした。</p>
+        <div class="extra-grid" id="grid-s2-photo7" aria-label="S2 写真7の表"></div>
+        <h3 id="h-s2-photo8">S2 写真8（34位置・判明32）</h3>
+        <p class="sub">ユーザーのカード写真を左上から右へ行ごとの順で転記しました。公式カードリストでCO「トリックオアトリート!」と確認し、NO.10=43（最上静香）・NO.15=42（春日未来）・NO.30=48（藤田ことね）を補完しました。NO.25・NO.34は番号不明のため未判明としてNO.を保持し（キャラ注記：NO.25八宮めぐる・NO.34周防桃子）、検索では一致しません（不確かな「値?」とは別扱いです）。照合注記：転記どおりの並びでは、既存のS2 a〜f／br／er配列と4枚以上連続して完全一致する区間はありませんでした。</p>
+        <div class="extra-grid" id="grid-s2-photo8" aria-label="S2 写真8の表"></div>
+        <h3 id="h-s2-photo9">S2 写真9（25位置・判明24）</h3>
+        <p class="sub">ユーザーのカード写真を左上から右へ行ごとの順で転記しました。公式カードリストでCO「トリックオアトリート!」と確認し、NO.5=40（渋谷凛）・NO.10=42（春日未来）・NO.25=46（花海咲季）を補完しました。NO.15は番号不明のため未判明としてNO.を保持し（キャラ注記：NO.15桜庭薫）、検索では一致しません（不確かな「値?」とは別扱いです）。照合注記：転記どおりの並びでは、既存のS2 a〜f／br／er配列と4枚以上連続して完全一致する区間はありませんでした。</p>
+        <div class="extra-grid" id="grid-s2-photo9" aria-label="S2 写真9の表"></div>
+        <h3 id="h-s2-photo10">S2 写真10（25位置・判明24）</h3>
+        <p class="sub">ユーザーのカード写真を左上から右へ行ごとの順で転記しました。公式カードリストでCO「トリックオアトリート!」と確認し、NO.15=39（菊地真）を補完しました。NO.10は番号不明のため未判明としてNO.を保持し（キャラ注記：NO.10黛冬優子（不確か））、検索では一致しません（不確かな「値?」とは別扱いです）。照合注記：転記どおりの並びでは、既存のS2 a〜f／br／er配列と4枚以上連続して完全一致する区間はありませんでした。</p>
+        <div class="extra-grid" id="grid-s2-photo10" aria-label="S2 写真10の表"></div>
+        <h3 id="h-s2-photo11">S2 写真11（20位置・判明20）</h3>
+        <p class="sub">ユーザーのカード写真を左上から右へ行ごとの順で転記しました。公式カードリストでCO「トリックオアトリート!」と確認し、NO.5=48（藤田ことね）・NO.20=47（月村手毬）を補完しました。未判明はありません。照合注記：転記どおりの並びでは、既存のS2 a〜f／br／er配列と4枚以上連続して完全一致する区間はありませんでした。</p>
+        <div class="extra-grid" id="grid-s2-photo11" aria-label="S2 写真11の表"></div>
+        <h3 id="h-s2-photo12">S2 写真12（25位置・判明25）</h3>
+        <p class="sub">ユーザーのカード写真を左上から右へ行ごとの順で転記しました。公式カードリストでCO「トリックオアトリート!」と確認し、NO.5=43（最上静香）・NO.10=37（水瀬伊織）を補完しました。未判明はありません。照合注記：転記どおりの並びでは、既存のS2 a〜f／br／er配列と4枚以上連続して完全一致する区間はありませんでした。</p>
+        <div class="extra-grid" id="grid-s2-photo12" aria-label="S2 写真12の表"></div>
+        <h3 id="h-s2-photo13">S2 写真13（25位置・判明25）</h3>
+        <p class="sub">ユーザーのカード写真を左上から右へ行ごとの順で転記しました。公式カードリストでCO「トリックオアトリート!」と確認し、NO.5=45（小宮果穂）・NO.20=40（渋谷凛）・NO.25=42（春日未来）を補完しました。未判明はありません。照合注記：転記どおりの並びでは、既存のS2 a〜f／br／er配列と4枚以上連続して完全一致する区間はありませんでした。</p>
+        <div class="extra-grid" id="grid-s2-photo13" aria-label="S2 写真13の表"></div>
+        <h3 id="h-s2-photo14">S2 写真14（25位置・判明24）</h3>
+        <p class="sub">ユーザーのカード写真を左上から右へ行ごとの順で転記しました。公式カードリストでCO「トリックオアトリート!」と確認し、NO.15=46（花海咲季）を補完しました。NO.25は番号不明のため未判明としてNO.を保持し（キャラ注記：NO.25渋谷凛）、検索では一致しません（不確かな「値?」とは別扱いです）。照合注記：転記どおりの並びでは、既存のS2 a〜f／br／er配列と4枚以上連続して完全一致する区間はありませんでした。</p>
+        <div class="extra-grid" id="grid-s2-photo14" aria-label="S2 写真14の表"></div>
         <div id="user-extra-container"></div>
       </section>
 
       <section class="panel ref-panel" aria-labelledby="ref-heading">
-        <h2 id="ref-heading">参考情報（S2Ex 配列の既知情報）</h2>
-        <p class="sub">NO.1〜100×配列①〜⑥の更新版の表と、既存の写真・テキスト転記を統合した判明状況です。追加配列4・5は独立枠として含み、全8本・628位置（判明564・?21・未判明43）です。「?」は不確かな値で検索には一致し、未判明の位置は一致しません。</p>
+        <h2 id="ref-heading">参考情報（S2ツアーズ・S2 配列の既知情報）</h2>
+        <p class="sub">NO.1〜100×配列①〜⑥の更新版の表・既存の写真・テキスト転記に、参考サイト「S2弾ツアーズレア配列検索」の6配列（サイト順②①③④⑤⑥）で空欄を補完した判明状況です。配列①〜⑥・追加配列4・5は弾「S2ツアーズ」として登録し、追加配列4・5は補完後も完全一致区間がないため独立枠として含みます。S2ツアーズは8本・628位置（判明592・?21・未判明15）です。サイトの「000」は特殊枠候補として扱い、既存値・候補がある位置は既存を保持しました。④末尾のサイト値「0」×15は未判明です。既存とサイトの矛盾箇所は各配列表の説明に注記し、既存（表・写真）を優先しています。S2弾はnote「【ツアマス】S2弾 配列一覧」の無料部分から、b・e配列の前半56枚とレア枠br/er、a/c/d/f配列の判明位置を登録した8本・626位置（判明150・未判明476）に、ユーザーのカード写真14枚を左上から右へ行ごとに転記したS2 写真1〜14（14本・414位置・判明403・未判明11）を加え、22本・1040位置（判明553・未判明487）です。有料部分の排出データは含みません。全体は30本・1668位置（判明1145・?21・未判明502）です。「?」は不確かな値で検索には一致し、未判明の位置は一致しません。</p>
         <div class="ref-grid">
           <div class="ref-card">
-            <h3>配列①（判明70・?21/100）</h3>
+            <h3>配列①（判明79・?21/100）</h3>
             <p><strong>NO.12 = 004</strong> 櫻木真乃／<strong>NO.32 = 030</strong> 黛冬優子（パラレル）<br>
             <strong>NO.61 = 候補「27,28」</strong>／<strong>NO.62 = 001</strong> 天海春香<br>
             <strong>NO.92 = 003</strong> 春日未来／<strong>NO.93〜99 = 6・14・15・11・19・24・13</strong>（カード裏面写真で確定）<br>
-            NO.63〜82・100は「?」付きの不確かな値、NO.83〜91は未判明です。</p>
+            NO.63〜82・100は「?」付きの不確かな値です。NO.83〜91は参考サイトで補完（8・18・23・16・24・28・17・20・7）。サイトとの矛盾（NO.11・31・61の「000」、NO.63〜82・93〜100の値違い）は既存優先で、各配列表の説明に注記しています。</p>
           </div>
           <div class="ref-card">
             <h3>配列②（u配列・判明100/100）</h3>
@@ -738,7 +800,7 @@
             <strong>u11 = 001</strong> 天海春香／<strong>NO.35 = 002</strong> 渋谷凛（束4で解決）<br>
             <strong>NO.10 = 20・NO.42 = 29・NO.47 = 28・NO.56 = 18</strong>（束1・5・6で候補を解決）<br>
             <strong>NO.69 = 010</strong> 星井美希／<strong>NO.87 = 030</strong> 黛冬優子（パラレル）<br>
-            NO.1〜100すべて判明。追加配列5はNO.88〜100と先頭10件一致、末尾3件は逆順で不一致のため未統合です。</p>
+            NO.1〜100すべて判明。参考サイトとはNO.10・34・68が「000」特殊枠である点を除き全位置一致。追加配列5はNO.88〜100と先頭10件一致、末尾3件は逆順で不一致のため未統合です。</p>
           </div>
           <div class="ref-card">
             <h3>配列③（v配列・判明100/100）</h3>
@@ -746,51 +808,89 @@
             <strong>v47 = 004</strong> 櫻木真乃／<strong>v73 = 002</strong> 渋谷凛<br>
             <strong>v96 = 009</strong> 黛冬優子／<strong>v97 = 24</strong> 菊地真<br>
             <strong>v98 = 26</strong> 最上静香／<strong>v99 = 13</strong> 黛冬優子／<strong>v100 = 28</strong> 小宮果穂<br>
-            NO.1〜100すべて判明しています。</p>
+            NO.1〜100すべて判明しています。サイトとの矛盾（NO.14・72の「000」、NO.97〜100はサイト16・7・17・22に対して写真値24・26・13・28）は既存優先です。</p>
           </div>
           <div class="ref-card">
             <h3>配列④（判明85/100）</h3>
             <p><strong>NO.19 = 候補「7,8」</strong>／<strong>NO.20 = 010</strong> 星井美希<br>
             <strong>NO.52 = 001</strong> 天海春香／<strong>NO.66 = 009</strong> 黛冬優子<br>
             <strong>NO.85 = 004</strong> 櫻木真乃<br>
-            NO.1〜85が判明し、NO.86〜100は未判明です。</p>
+            NO.1〜85が判明し、NO.86〜100は未判明です（サイトでも「0」×15）。NO.19候補はサイト「000」特殊枠、NO.59=29はサイト28と異なるため既存優先です。</p>
           </div>
           <div class="ref-card">
-            <h3>配列⑤（z配列・判明89/100）</h3>
+            <h3>配列⑤（z配列・判明100/100）</h3>
             <p><strong>z01 = 029</strong> 紫雲清夏／<strong>z27 = 003</strong> 春日未来<br>
             <strong>z39 = 005</strong> 月村手毬／<strong>z59 = 030</strong> 黛冬優子（パラレル）<br>
             <strong>z89 = 010</strong> 星井美希<br>
-            NO.90〜100は未判明です。</p>
+            NO.90〜100は参考サイトで補完（14・12・21・16・6・25・22・13・27・28・24）し、全100位置判明。NO.26・88はサイト「000」特殊枠、NO.67=7はサイト8と異なるため既存優先です。</p>
           </div>
           <div class="ref-card">
-            <h3>配列⑥（判明92/100）</h3>
+            <h3>配列⑥（判明100/100）</h3>
             <p><strong>NO.22 = 030</strong> 黛冬優子（パラレル・写真確認済み）<br>
             <strong>NO.42 = 003</strong> 春日未来／<strong>NO.79 = 002</strong> 渋谷凛<br>
             <strong>NO.98 = 005</strong> 月村手毬<br>
-            NO.1〜79・88〜100が判明し、NO.80〜87は未判明です。追加配列4はNO.65〜69が表と異なるため独立枠に戻しました。</p>
+            NO.80〜87は参考サイトで補完（29・21・23・18・22・11・7・13）し、全100位置判明。NO.21・97はサイト「000」特殊枠、NO.22=030はサイト009・NO.39=16はサイト18と異なるため既存優先です。追加配列4はNO.65〜69が表と異なるため独立枠に戻しました。</p>
           </div>
           <div class="ref-card">
             <h3>追加配列4（判明15/15・独立枠）</h3>
             <p><strong>19・22・17・8・26・27・15・11・28・6・26・19・12・14・002</strong><br>
-            末尾10件は⑥NO.70〜79と一致しますが、先頭5件は表の⑥NO.65〜69と異なるため、同じものとして統合せず独立枠で記録し直しました。</p>
+            末尾10件は⑥NO.70〜79と一致しますが、先頭5件は表の⑥NO.65〜69と異なるため、同じものとして統合せず独立枠で記録し直しました。サイト補完後も完全一致区間はなく、弾「S2ツアーズ」の独立枠です。</p>
           </div>
           <div class="ref-card">
             <h3>追加配列5（判明13/13・独立枠）</h3>
             <p><strong>21・29・17・24・11・26・16・23・25・27・7・13・20</strong><br>
-            配列の末尾まで引いた断片。②NO.88〜100と先頭10件一致、末尾3件は逆順で不一致のため、同じものとして統合せず独立枠で記録しています。</p>
+            配列の末尾まで引いた断片。②NO.88〜100と先頭10件一致、末尾3件は逆順で不一致のため、同じものとして統合せず独立枠で記録しています。サイト補完後も完全一致区間はなく、弾「S2ツアーズ」の独立枠です。</p>
+          </div>
+          <div class="ref-card">
+            <h3>S2 b配列・br（判明57/100・13/13）</h3>
+            <p><strong>b前半56枚</strong>を登録。NO.19 = 候補「51,52,10」、NO.40 = 候補「20,21,35」、NO.41 = 候補「64,68,65,67」、NO.81 = 32<br>
+            <strong>br（レア枠）</strong>は13・38・59・49・41・48・28・39・候補「29,30」・50・27・45・56を別配列で登録しています。</p>
+          </div>
+          <div class="ref-card">
+            <h3>S2 e配列・er（判明57/100・13/13）</h3>
+            <p><strong>e前半56枚</strong>を登録。NO.47 = 候補「15,19,17」、NO.48 = 23、NO.81 = 13<br>
+            <strong>er（レア枠）</strong>は28・43・5・13・48・50・11・41・29・45・47・54・59を別配列で登録しています。</p>
+          </div>
+          <div class="ref-card">
+            <h3>S2 a/c/d/f配列（判明位置のみ）</h3>
+            <p><strong>a</strong>：NO.1 = 20、NO.81 = 59／<strong>c</strong>：NO.1 = 36、NO.18 = 25、NO.57 = 候補「1,57」、NO.81 = 17<br>
+            <strong>d</strong>：NO.1 = 27、NO.81 = 21／<strong>f</strong>：NO.1 = 18、NO.81 = 31<br>
+            無料部分ではSSR配置のみで位置不明が多いため、判明している位置だけ登録し、他は未判明枠です。</p>
+          </div>
+          <div class="ref-card">
+            <h3>S2 写真1〜14（判明403/414・独立枠）</h3>
+            <p>カード写真14枚を<strong>左上から右へ行ごと</strong>に転記し、弾「S2」として登録しました。公式カードリストでCO「トリックオアトリート!」と確認できた34位置は番号を補完し、残る番号不明の11位置は未判明として保持して検索では一致しません。各位置にはキャラ名の注記（写真10 NO.10は黛冬優子（不確か））を付け、配列表のセルと各写真の説明に表示します。<br>
+            <strong>写真1</strong>は5枚ごとの右端列を除くとe配列NO.1〜40と完全一致し、右端列10枚はer NO.1〜10と完全一致。<strong>写真2</strong>は同じくe配列NO.41〜47・49〜56と一致し、右端列の先頭3枚（47・54・59）はer NO.11〜13と一致します。いずれも統合せず転記どおりの独立配列です。写真3〜14は転記どおりの並びで既存a〜f／br／erと4枚以上連続して完全一致する区間はありませんでした。</p>
           </div>
         </div>
         <details class="card-list">
-          <summary>カードリスト（01〜30）</summary>
-          <div class="card-grid" id="card-grid"></div>
+          <summary>カードリスト（S2ツアーズ 001〜030／S2 001〜072）</summary>
+          <p class="sub" style="margin:8px 0 0">公式カードリスト全102件を弾ごとに紐づけました。TSSR・TSR・TR（IMT-TR-S2-001〜030）は弾「S2ツアーズ」、UR・SSR・SR・R・N・CO（IMT-S2-001〜072）は弾「S2」です。S2の73〜84は公式リストに無く未判明のため、カード名は表示しません。検索結果・次表示・配列表では、各配列の弾の対応表でレア度・カード名・キャラ名を表示します。</p>
+          <h3>S2ツアーズ（TSSR・TSR・TR）</h3>
+          <div class="card-grid" id="card-grid-tours"></div>
+          <h3>S2（UR・SSR・SR・R・N・CO）</h3>
+          <div class="card-grid" id="card-grid-s2"></div>
         </details>
-        <p class="source-line">出典：<a href="https://note.com/torobeat/n/n91103fff454b" target="_blank" rel="noopener">【ツアマス】S2Ex 配列一覧｜torobeat（note）</a>／<a href="https://x.com/HsV7F1Nv2Y6275/status/2135225270026305985/photo/1" target="_blank" rel="noopener">v配列の写真（X）</a></p>
-        <p class="source-line">出るカード一覧：<a href="https://bandainamco-am.co.jp/am/vg/idolmaster-tours/cardlist/?page=1&amp;series=series-s2&amp;rarity=rarity-7%2Crarity-8%2Crarity-5" target="_blank" rel="noopener">公式カードリスト（アイドルマスター ツアーズ）</a></p>
+        <p class="source-line">出典：<a href="https://kunima19.github.io/TOURS_array_TR/" target="_blank" rel="noopener">S2弾ツアーズレア配列検索（kunima19.github.io）</a>／<a href="https://note.com/torobeat/n/nae3082286d5a" target="_blank" rel="noopener">【ツアマス】S2弾 配列一覧｜torobeat（note・無料部分）</a>／<a href="https://note.com/torobeat/n/n91103fff454b" target="_blank" rel="noopener">【ツアマス】S2Ex 配列一覧｜torobeat（note）</a>／<a href="https://x.com/HsV7F1Nv2Y6275/status/2135225270026305985/photo/1" target="_blank" rel="noopener">v配列の写真（X）</a></p>
+        <p class="source-line">カード名・レア度の出典：<a href="https://bandainamco-am.co.jp/am/vg/idolmaster-tours/cardlist/?page=1&amp;series=series-s2" target="_blank" rel="noopener">公式カードリスト（https://bandainamco-am.co.jp/am/vg/idolmaster-tours/cardlist/?page=1&amp;series=series-s2）</a>全102件。TSSR・TSR・TRはS2ツアーズ配列用、UR・SSR・SR・R・N・COはS2配列用として、カード番号とカード名を弾ごとに紐づけています。S2の73〜84は公式リストに無く未判明です。</p>
+      </section>
+
+      <section class="panel overview-panel" aria-labelledby="overview-heading">
+        <h2 id="overview-heading">データ概要</h2>
+        <!-- 配列一覧と件数は絞り込み・登録データに連動してJS（renderFlowAndCounts）が生成する -->
+        <div class="flow" id="flow" aria-label="配列の一覧と対象件数" aria-live="polite"></div>
+        <p class="source-line">出典：配列①〜⑥（弾「S2ツアーズ」）の補完は<a href="https://kunima19.github.io/TOURS_array_TR/" target="_blank" rel="noopener">S2弾ツアーズレア配列検索（https://kunima19.github.io/TOURS_array_TR/）</a>の6配列（サイト順②①③④⑤⑥）を参考にし、既存（表・写真）と矛盾する箇所は既存を優先して各配列表に注記しています。S2弾のa〜f／br／erはnote「【ツアマス】S2弾 配列一覧」無料部分、S2 写真1〜14はユーザーのカード写真（左上から右へ行ごとに転記）が出典です。カード名・レア度は<a href="https://bandainamco-am.co.jp/am/vg/idolmaster-tours/cardlist/?page=1&amp;series=series-s2" target="_blank" rel="noopener">公式カードリスト</a>（TSSR・TSR・TR=S2ツアーズ001〜030、UR・SSR・SR・R・N・CO=S2 001〜072、S2の73〜84は未判明）で弾ごとに紐づけています。</p>
       </section>
     </main>
 
     <script>
       // 配列データ：更新版の表（NO.1〜100×配列①〜⑥）を転記し、既存の写真・テキスト転記と統合。
+      // 配列①〜⑥・追加配列4・5は弾「S2ツアーズ」。参考サイト「S2弾ツアーズレア配列検索」
+      // （https://kunima19.github.io/TOURS_array_TR/ 、サイト順②①③④⑤⑥が①〜⑥に対応）の
+      // data.js 6配列で空欄を補完した（①NO.83〜91、⑤NO.90〜100、⑥NO.80〜87）。
+      // サイトの「000」は特殊枠候補として扱い、既存値・候補がある位置は既存を保持。
+      // ④末尾のサイト値「0」×15は未判明（null）。既存（表・写真）とサイトが矛盾する箇所は
+      // 既存を優先し、各配列表の説明文に注記した。補完後も追加配列4・5に完全一致区間はない。
       // 空欄は null（未判明）としてNO.を保持し、検索ではどの数字とも一致しない。
       // 文字列は特殊トークン（通常の数字とは別物）、{candidates:[...]} は候補集合
       // （どれか1つに一致すればマッチ）、{v:n, uncertain:true} は「n?」の不確かな値
@@ -825,7 +925,7 @@
         return cells;
       }
       function U(v) { return { v: v, uncertain: true }; }
-      // 配列①：NO.1〜62・92〜99判明（93〜99はカード裏面写真で確定）、63〜82・100は?、83〜91未判明
+      // 配列①：NO.1〜62・83〜99判明（93〜99はカード裏面写真で確定、83〜91は参考サイトで補完）、63〜82・100は?
       var S1_CELLS = make100([
         [1, [
           18, 29, 11, 14, 20, 23, 24, 27, 6, 7,
@@ -838,6 +938,7 @@
           U(22), U(17), U(20), U(19), U(18), U(23), U(27), U(8), U(28), U(25),
           U(7), U(26)
         ]],
+        [83, [8, 18, 23, 16, 24, 28, 17, 20, 7]],
         [92, ["003", 6, 14, 15, 11, 19, 24, 13, U(20)]]
       ]);
       // 配列②（u配列）：NO.1〜100すべて判明（束1〜9でNO.10・35・42・47・56の候補を解決）
@@ -884,7 +985,7 @@
           26, 25, 12, 15, "004"
         ]]
       ]);
-      // 配列⑤（z配列）：NO.1〜89。90〜100未判明
+      // 配列⑤（z配列）：NO.1〜100すべて判明（90〜100は参考サイトで補完）
       var S5_CELLS = make100([
         [1, [
           29, 12, 18, 27, 6, 20, 28, 11, 22, 13,
@@ -895,10 +996,11 @@
           17, 20, 22, 6, 21, 24, 11, 29, "030", 18,
           7, 23, 26, 16, 6, 27, 7, 17, 14, 12,
           28, 15, 11, 25, 19, 13, 26, 20, 17, 18,
-          29, 23, 8, 7, 15, 11, 19, 29, "010"
+          29, 23, 8, 7, 15, 11, 19, 29, "010",
+          14, 12, 21, 16, 6, 25, 22, 13, 27, 28, 24
         ]]
       ]);
-      // 配列⑥：NO.1〜79・88〜100判明、80〜87未判明（NO.79=002）
+      // 配列⑥：NO.1〜100すべて判明（80〜87は参考サイトで補完、NO.79=002）
       var S6_CELLS = make100([
         [1, [
           25, 17, 26, 20, 6, 19, 27, 13, 8, 12,
@@ -910,29 +1012,105 @@
           22, 17, 8, 26, 23, 7, 24, 13, 16, 27,
           15, 11, 28, 6, 26, 19, 12, 14, "002"
         ]],
-        [88, [
-          24, 8, 12, 25, 28, 6, 16, 27, 17, 24,
-          "005", 15, 20
+        [80, [
+          29, 21, 23, 18, 22, 11, 7, 13, 24, 8,
+          12, 25, 28, 6, 16, 27, 17, 24, "005", 15,
+          20
         ]]
       ]);
       // 追加配列4：末尾10件は⑥NO.70〜79と一致するが先頭5件が表の⑥NO.65〜69と異なるため独立枠
       var EXTRA4_CELLS = [19, 22, 17, 8, 26, 27, 15, 11, 28, 6, 26, 19, 12, 14, "002"];
       // 追加配列5：配列の末尾まで引いた13枚。②NO.88〜100とは末尾3件が逆順で不一致のため独立枠
       var EXTRA5_CELLS = [21, 29, 17, 24, 11, 26, 16, 23, 25, 27, 7, 13, 20];
+      // S2弾（series="S2"）：出典はnote「【ツアマス】S2弾 配列一覧」無料部分。
+      // b・eは前半56枚＋NO.81、レア枠br/erは別配列。a/c/d/fは判明位置のみで他は未判明（null）。
+      // 候補セルは報告により異なる値（どれか1つに一致すればマッチ）。
+      var S2A_CELLS = make100([[1, [20]], [81, [59]]]);
+      var S2B_CELLS = make100([
+        [1, [
+          8, 27, 15, 5, 6, 9, 16, 13, 35, 60,
+          30, 62, 12, 21, 59, 17, 11, 61, {candidates:[51,52,10]}, 20,
+          36, 32, 18, 35, 33, 19, 31, 16, 34, 21,
+          53, 60, 14, 62, 15, 30, 17, 7, 28, {candidates:[20,21,35]},
+          {candidates:[64,68,65,67]}, 18, 8, 31, 61, 32, 16, 29, 6, 20,
+          13, 35, 54, 7, 19, 33
+        ]],
+        [81, [32]]
+      ]);
+      var S2BR_CELLS = [13, 38, 59, 49, 41, 48, 28, 39, {candidates:[29,30]}, 50, 27, 45, 56];
+      var S2C_CELLS = make100([[1, [36]], [18, [25]], [57, [{candidates:[1,57]}]], [81, [17]]]);
+      var S2D_CELLS = make100([[1, [27]], [81, [21]]]);
+      var S2E_CELLS = make100([
+        [1, [
+          6, 27, 62, 35, 33, 8, 63, 60, 34, 16,
+          18, 12, 7, 15, 31, 20, 36, 29, 17, 21,
+          13, 61, 19, 32, 6, 59, 16, 18, 30, 62,
+          7, 28, 15, 31, 17, 51, 61, 11, 20, 5,
+          36, 14, 60, 34, 35, 13, {candidates:[15,19,17]}, 23, 6, 29,
+          8, 28, 61, 21, 59, 62
+        ]],
+        [81, [13]]
+      ]);
+      var S2ER_CELLS = [28, 43, 5, 13, 48, 50, 11, 41, 29, 45, 47, 54, 59];
+      var S2F_CELLS = make100([[1, [18]], [81, [31]]]);
+      // S2 写真1〜14（series="S2"）：ユーザーのカード写真14枚を
+      // 左上から右へ行ごとの順で転記。公式カードリストでCO「トリックオアトリート!」と
+      // 確認できた34位置は番号を補完した（例：最上静香=43・藤田ことね=48・本田未央=41）。
+      // 残る{unknown:true, note:"キャラ名"} 11位置は番号不明（未判明）で検索では一致せず、
+      // キャラ名は注記としてセル・説明に表示するだけ（写真10 NO.10は黛冬優子（不確か））。
+      // 写真1は5枚ごとの右端列を除くとe配列NO.1〜40、写真2は同じく
+      // e配列NO.41〜47・49〜56と完全一致するが、転記どおり独立配列として保持する。
+      var S2_PHOTO1_CELLS = [6, 27, 62, 35, 28, 33, 8, 63, 60, 43, 34, 16, 18, 12, 5, 7, 15, 31, 20, 13, 36, 29, 17, 21, 48, 13, 61, 19, 32, 50, 6, 59, 16, 18, 11, 30, 62, 7, 28, 41, 15, 31, 17, 51, 29, 61, 11, 20, 5, 45];
+      var S2_PHOTO2_CELLS = [36, 14, 60, 34, 47, 35, 13, 17, {unknown:true, note:"周防桃子"}, 54, 6, 29, 8, 28, 59, 61, 21, 59, 62, 42, 5, 19, 16, 33, 32, 17, 12, 36, 53, {unknown:true, note:"渋谷凛"}, 18, 7, 11, 60, 46, 61, 30, 20, 8, 14, 14, 19, 15, 27, 9, 21, 36, {unknown:true, note:"桜庭薫"}, 35, 44];
+      var S2_PHOTO3_CELLS = [53, 31, 62, 33, 32, 15, 50, 18, 19, 43, 11, 36, 60, 28, {unknown:true, note:"天道輝"}, 21, 6, 32, 8, 12, 61, 14, 7, 10, 38];
+      var S2_PHOTO4_CELLS = [15, 12, 18, 5, 34, 62, 17, 27, 16, 57, 6, {unknown:true, note:"最上静香"}, 19, 34, 40, 35, 28, 20, 60, 30, 32, 36, 31, 7, 37];
+      var S2_PHOTO5_CELLS = [33, 6, 59, 16, 52, 63, 21, 19, 27, 29, 18, 8, 14, 60, 44, 29, 62, 30, 20, 27, 17, 34, 61, 36, 46];
+      var S2_PHOTO6_CELLS = [{unknown:true, note:"花海咲季"}, 35, 13, 19, 28, 15, 5, 28, 8, 41, 52, 36, 13, 6, 13, 14, 18, 12, 7, 45, 19, 59, 21, 30, 44];
+      var S2_PHOTO7_CELLS = [27, 35, 19, 12, 10, 18, 31, 6, 7, 11, 10, 15, 32, 20, 33, 14, 62, 61, 5, 46, 35, 27, 17, 16, 12, 34, 8, 21, 13, 40, 36, 60, 57, 20, 54];
+      var S2_PHOTO8_CELLS = [29, 61, 15, 28, 31, 35, 30, 18, 33, 43, 62, 21, 53, 36, 42, 59, 8, 17, 11, 14, 16, 31, 60, 34, {unknown:true, note:"八宮めぐる"}, 20, 7, 12, 6, 48, 14, 62, 19, {unknown:true, note:"周防桃子"}];
+      var S2_PHOTO9_CELLS = [36, 5, 61, 60, 40, 31, 62, 35, 9, 42, 19, 27, 21, 33, {unknown:true, note:"桜庭薫"}, 7, 12, 16, 59, 32, 8, 61, 30, 20, 46];
+      var S2_PHOTO10_CELLS = [62, 34, 17, 54, 59, 35, 14, 60, 13, {unknown:true, note:"黛冬優子?"}, 7, 29, 21, 8, 39, 32, 16, 19, 57, 12, 18, 27, 20, 5, 53];
+      var S2_PHOTO11_CELLS = [36, 17, 11, 6, 48, 15, 20, 29, 16, 5, 7, 30, 6, 11, 14, 17, 49, 61, 59, 47];
+      var S2_PHOTO12_CELLS = [59, 61, 17, 51, 43, 36, 28, 35, 16, 37, 30, 15, 11, 18, 34, 60, 14, 21, 6, 63, 31, 62, 13, 19, 30];
+      var S2_PHOTO13_CELLS = [12, 20, 8, 33, 45, 7, 17, 32, 61, 10, 55, 21, 34, 6, 28, 15, 29, 18, 36, 40, 5, 61, 60, 31, 42];
+      var S2_PHOTO14_CELLS = [62, 35, 9, 19, 50, 27, 21, 33, 7, 32, 12, 16, 59, 8, 46, 61, 30, 20, 62, 59, 34, 17, 54, 35, {unknown:true, note:"渋谷凛"}];
       var SEQ_DEFS = [
-        { id: "s1", series: "S2Ex", arrayType: "normal", label: "配列①", short: "①", cells: S1_CELLS },
-        { id: "s2", series: "S2Ex", arrayType: "normal", label: "配列②（u配列）", short: "②", cells: S2_CELLS },
-        { id: "s3", series: "S2Ex", arrayType: "normal", label: "配列③（v配列）", short: "③", cells: S3_CELLS },
-        { id: "s4", series: "S2Ex", arrayType: "normal", label: "配列④", short: "④", cells: S4_CELLS },
-        { id: "s5", series: "S2Ex", arrayType: "normal", label: "配列⑤（z配列）", short: "⑤", cells: S5_CELLS },
-        { id: "s6", series: "S2Ex", arrayType: "normal", label: "配列⑥", short: "⑥", cells: S6_CELLS },
-        { id: "extra4", series: "S2Ex", arrayType: "normal", label: "追加配列4", short: "追4", cells: EXTRA4_CELLS },
-        { id: "extra5", series: "S2Ex", arrayType: "normal", label: "追加配列5", short: "追5", cells: EXTRA5_CELLS }
+        { id: "s1", series: "S2ツアーズ", label: "配列①", short: "①", cells: S1_CELLS },
+        { id: "s2", series: "S2ツアーズ", label: "配列②（u配列）", short: "②", cells: S2_CELLS },
+        { id: "s3", series: "S2ツアーズ", label: "配列③（v配列）", short: "③", cells: S3_CELLS },
+        { id: "s4", series: "S2ツアーズ", label: "配列④", short: "④", cells: S4_CELLS },
+        { id: "s5", series: "S2ツアーズ", label: "配列⑤（z配列）", short: "⑤", cells: S5_CELLS },
+        { id: "s6", series: "S2ツアーズ", label: "配列⑥", short: "⑥", cells: S6_CELLS },
+        { id: "extra4", series: "S2ツアーズ", label: "追加配列4", short: "追4", cells: EXTRA4_CELLS },
+        { id: "extra5", series: "S2ツアーズ", label: "追加配列5", short: "追5", cells: EXTRA5_CELLS },
+        { id: "s2-a", series: "S2", label: "S2 a配列", short: "a", cells: S2A_CELLS },
+        { id: "s2-b", series: "S2", label: "S2 b配列", short: "b", cells: S2B_CELLS },
+        { id: "s2-br", series: "S2", label: "S2 br配列（レア枠）", short: "br", cells: S2BR_CELLS },
+        { id: "s2-c", series: "S2", label: "S2 c配列", short: "c", cells: S2C_CELLS },
+        { id: "s2-d", series: "S2", label: "S2 d配列", short: "d", cells: S2D_CELLS },
+        { id: "s2-e", series: "S2", label: "S2 e配列", short: "e", cells: S2E_CELLS },
+        { id: "s2-er", series: "S2", label: "S2 er配列（レア枠）", short: "er", cells: S2ER_CELLS },
+        { id: "s2-f", series: "S2", label: "S2 f配列", short: "f", cells: S2F_CELLS },
+        { id: "s2-photo1", series: "S2", label: "S2 写真1", short: "写真1", cells: S2_PHOTO1_CELLS },
+        { id: "s2-photo2", series: "S2", label: "S2 写真2", short: "写真2", cells: S2_PHOTO2_CELLS },
+        { id: "s2-photo3", series: "S2", label: "S2 写真3", short: "写真3", cells: S2_PHOTO3_CELLS },
+        { id: "s2-photo4", series: "S2", label: "S2 写真4", short: "写真4", cells: S2_PHOTO4_CELLS },
+        { id: "s2-photo5", series: "S2", label: "S2 写真5", short: "写真5", cells: S2_PHOTO5_CELLS },
+        { id: "s2-photo6", series: "S2", label: "S2 写真6", short: "写真6", cells: S2_PHOTO6_CELLS },
+        { id: "s2-photo7", series: "S2", label: "S2 写真7", short: "写真7", cells: S2_PHOTO7_CELLS },
+        { id: "s2-photo8", series: "S2", label: "S2 写真8", short: "写真8", cells: S2_PHOTO8_CELLS },
+        { id: "s2-photo9", series: "S2", label: "S2 写真9", short: "写真9", cells: S2_PHOTO9_CELLS },
+        { id: "s2-photo10", series: "S2", label: "S2 写真10", short: "写真10", cells: S2_PHOTO10_CELLS },
+        { id: "s2-photo11", series: "S2", label: "S2 写真11", short: "写真11", cells: S2_PHOTO11_CELLS },
+        { id: "s2-photo12", series: "S2", label: "S2 写真12", short: "写真12", cells: S2_PHOTO12_CELLS },
+        { id: "s2-photo13", series: "S2", label: "S2 写真13", short: "写真13", cells: S2_PHOTO13_CELLS },
+        { id: "s2-photo14", series: "S2", label: "S2 写真14", short: "写真14", cells: S2_PHOTO14_CELLS }
       ];
       function normalizeCells(cells) {
         return cells.map(function (cell, ri) {
-          if (cell === null) {
-            return { values: [], unknown: true, yellow: false, red: false, no: ri + 1 };
+          if (cell === null || (cell && typeof cell === "object" && cell.unknown)) {
+            return { values: [], unknown: true, note: (cell && cell.note) ? String(cell.note) : "",
+                     yellow: false, red: false, no: ri + 1 };
           }
           if (typeof cell === "number") {
             return { values: [cell], yellow: false, red: false, no: ri + 1 };
@@ -967,18 +1145,37 @@
       function emptyState() {
         return {
           version: 2, modified: {}, extras: [], undoStack: [], nextExtraNum: 6,
-          meta: {}, customSeries: [], filter: { series: "all", arrayType: "all" }
+          meta: {}, customSeries: [], filter: { series: "all" },
+          filterOpen: true
         };
       }
-      function validArrayType(t) { return t === "tours" ? "tours" : "normal"; }
+      // 旧名「S2Ex」は弾「S2ツアーズ」に読み替える。旧データのarrayType（配列種別）は読み込み時に無視する
+      function normalizeSeriesName(name) {
+        var s = String(name || "").trim().slice(0, 30);
+        if (!s) return "S2ツアーズ";
+        return s === "S2Ex" ? "S2ツアーズ" : s;
+      }
+      function normalizeFilterSeries(name) {
+        var s = String(name || "all").trim().slice(0, 30) || "all";
+        return s === "S2Ex" ? "S2ツアーズ" : s;
+      }
+      function sanitizeExtras(raw) {
+        if (!Array.isArray(raw)) return [];
+        return raw.map(function (ex) {
+          ex = ex && typeof ex === "object" ? ex : {};
+          return {
+            id: ex.id, label: ex.label, cells: ex.cells,
+            series: normalizeSeriesName(ex.series)
+          };
+        });
+      }
       function sanitizeMeta(raw) {
         var out = {};
         if (!raw || typeof raw !== "object") return out;
         Object.keys(raw).forEach(function (id) {
           var m = raw[id];
           if (!m || typeof m !== "object") return;
-          var series = String(m.series || "S2Ex").trim().slice(0, 30) || "S2Ex";
-          out[id] = { series: series, arrayType: validArrayType(m.arrayType) };
+          out[id] = { series: normalizeSeriesName(m.series) };
         });
         return out;
       }
@@ -986,8 +1183,10 @@
         var out = [];
         if (!Array.isArray(raw)) return out;
         raw.forEach(function (v) {
-          var name = String(v || "").trim().slice(0, 30);
-          if (name && out.indexOf(name) === -1) out.push(name);
+          var rawName = String(v || "").trim().slice(0, 30);
+          if (!rawName) return;
+          var name = normalizeSeriesName(rawName);
+          if (out.indexOf(name) === -1) out.push(name);
         });
         return out;
       }
@@ -999,24 +1198,13 @@
           if (!parsed || typeof parsed !== "object") return emptyState();
           var st = emptyState();
           if (parsed.modified && typeof parsed.modified === "object") st.modified = parsed.modified;
-          if (Array.isArray(parsed.extras)) {
-            st.extras = parsed.extras.map(function (ex) {
-              ex = ex && typeof ex === "object" ? ex : {};
-              return {
-                id: ex.id, label: ex.label, cells: ex.cells,
-                series: String(ex.series || "S2Ex").trim().slice(0, 30) || "S2Ex",
-                arrayType: validArrayType(ex.arrayType)
-              };
-            });
-          }
+          st.extras = sanitizeExtras(parsed.extras);
           st.meta = sanitizeMeta(parsed.meta);
           st.customSeries = sanitizeSeriesList(parsed.customSeries);
           if (parsed.filter && typeof parsed.filter === "object") {
-            st.filter = {
-              series: String(parsed.filter.series || "all").trim().slice(0, 30) || "all",
-              arrayType: ["all", "normal", "tours"].indexOf(parsed.filter.arrayType) !== -1 ? parsed.filter.arrayType : "all"
-            };
+            st.filter = { series: normalizeFilterSeries(parsed.filter.series) };
           }
+          if (typeof parsed.filterOpen === "boolean") st.filterOpen = parsed.filterOpen;
           if (Array.isArray(parsed.undoStack)) st.undoStack = parsed.undoStack;
           if (typeof parsed.nextExtraNum === "number" && parsed.nextExtraNum >= 6) st.nextExtraNum = parsed.nextExtraNum;
           return st;
@@ -1049,22 +1237,21 @@
           var meta = (regState.meta && regState.meta[d.id]) || {};
           return {
             id: d.id, label: d.label, short: d.short, cells: cellsOf(d), base: true,
-            series: meta.series || d.series || "S2Ex",
-            arrayType: validArrayType(meta.arrayType || d.arrayType)
+            series: normalizeSeriesName(meta.series || d.series)
           };
         });
         regState.extras.forEach(function (ex) {
           defs.push({
             id: ex.id, label: ex.label, short: ex.label.replace("追加配列", "追"),
             cells: JSON.parse(JSON.stringify(ex.cells)), base: false,
-            series: ex.series || "S2Ex", arrayType: validArrayType(ex.arrayType)
+            series: normalizeSeriesName(ex.series)
           });
         });
         SEQUENCES = defs.map(function (d) {
           var flow = normalizeCells(d.cells);
           return {
             id: d.id, label: d.label, short: d.short, cells: d.cells, base: d.base,
-            series: d.series, arrayType: d.arrayType,
+            series: d.series,
             flow: flow, total: flow.length, cellEls: []
           };
         });
@@ -1072,8 +1259,11 @@
       buildSequences();
       var NEXT_COUNT = 10;
       var SPECIAL_LABELS = { "001": "001 春香", "002": "002 凛", "003": "003 未来", "004": "004 真乃", "005": "005 手毬", "009": "009 冬優子", "010": "010 美希", "030": "030 冬優子" };
-      // カードリスト（番号 → [レアリティ, カード名, キャラ]）出典: note「S2Ex 配列一覧」
-      var CARD_INFO = {
+      // カードリスト（番号 → [レアリティ, カード名, キャラ]）
+      // 出典: 公式カードリスト https://bandainamco-am.co.jp/am/vg/idolmaster-tours/cardlist/?page=1&series=series-s2 （全102件）
+      // TSSR・TSR・TR（IMT-TR-S2-001〜030）は弾「S2ツアーズ」、UR・SSR・SR・R・N・CO（IMT-S2-001〜072）は弾「S2」。
+      // S2の73〜84は公式リストに無く未判明のため、名前は表示しない。
+      var CARD_INFO_TOURS = {
         1:["TSSR","ミッドナイトウィッチ","天海春香"], 2:["TSSR","ミッドナイトウィッチ","渋谷凛"],
         3:["TSSR","ミッドナイトウィッチ","春日未来"], 4:["TSSR","ミッドナイトウィッチ","櫻木真乃"],
         5:["TSSR","ミッドナイトウィッチ","月村手毬"], 6:["TSR","ゴシックリボン","黛冬優子"],
@@ -1090,15 +1280,80 @@
         27:["TR","ねこみみ(しろ)","天道輝"], 28:["TR","ねこしっぽ(しろ)","小宮果穂"],
         29:["TR","だーくふぃるたー","紫雲清夏"], 30:["TSSR","エターナルブライト(パラ)","黛冬優子"]
       };
+      var CARD_INFO_S2 = {
+        1:["UR","バイオレットフェアリー","渋谷凛"], 2:["SSR","ウィッチナイトパーティー","藤田ことね"],
+        3:["SSR","コズミック・レンジャー","硲道夫"], 4:["SR","ロイヤルテイラード","天道輝"],
+        5:["R","オリエンタルクロシズ","月村手毬"], 6:["N","ハロウィングルーヴ","花海咲季"],
+        7:["N","ハロウィングルーヴ","月村手毬"], 8:["N","ハロウィングルーヴ","藤田ことね"],
+        9:["SR","フランケンボルト","真壁瑞希"], 10:["R","ハートの眼鏡(ピンク)","柏木翼"],
+        11:["R","スマイルペイント(黄)","紫雲清夏"], 12:["R","ウルフハンド(グレー)","風野灯織"],
+        13:["R","ハロウィンゴースト(紫)","天海春香"], 14:["R","悪魔のアンクル(紫)","星井美希"],
+        15:["N","悪魔の角(赤)","水瀬伊織"], 16:["N","悪魔の羽(赤)","渋谷凛"],
+        17:["N","悪魔の尻尾(赤)","本田未央"], 18:["N","天使のリング","最上静香"],
+        19:["N","天使の羽","櫻木真乃"], 20:["N","宇宙人アンテナ","春日未来"],
+        21:["N","ハロウィンゴースト","小宮果穂"], 22:["SSR","Sympathy&Emotional→Miracle!!!","山下次郎"],
+        23:["SSR","sweet sweet time","風野灯織"], 24:["SSR","I am special","周防桃子"],
+        25:["SSR","pretty cheer","最上静香"], 26:["SSR","クールに決めるっしょ!","紫雲清夏"],
+        27:["R","delicious!","天海春香"], 28:["R","delicious!","島村卯月"],
+        29:["R","みんなでLesson!","如月千早"], 30:["R","みんなでLesson!","真壁瑞希"],
+        31:["R","ハロウィンの飾り付け","伊吹翼"], 32:["R","ハロウィンの飾り付け","八宮めぐる"],
+        33:["SR","振り付けチェック!","柏木翼"], 34:["R","振り付けチェック!","硲道夫"],
+        35:["N","ライブサポート","舞田類"], 36:["N","ライブサポート","山下次郎"],
+        37:["CO","トリックオアトリート!","水瀬伊織"], 38:["CO","トリックオアトリート!","萩原雪歩"],
+        39:["CO","トリックオアトリート!","菊地真"], 40:["CO","トリックオアトリート!","渋谷凛"],
+        41:["CO","トリックオアトリート!","本田未央"], 42:["CO","トリックオアトリート!","春日未来"],
+        43:["CO","トリックオアトリート!","最上静香"], 44:["CO","トリックオアトリート!","櫻木真乃"],
+        45:["CO","トリックオアトリート!","小宮果穂"], 46:["CO","トリックオアトリート!","花海咲季"],
+        47:["CO","トリックオアトリート!","月村手毬"], 48:["CO","トリックオアトリート!","藤田ことね"],
+        49:["CO","OFF MODE","天道輝"], 50:["CO","OFF MODE","桜庭薫"],
+        51:["CO","OFF MODE","柏木翼"], 52:["CO","OFF MODE","硲道夫"],
+        53:["CO","OFF MODE","舞田類"], 54:["CO","OFF MODE","山下次郎"],
+        55:["SSR","情熱のポーズ!","舞田類"], 56:["SSR","Sonata of Dark & Ray","渋谷凛"],
+        57:["SR","rice ball nova","星井美希"], 58:["SR","Trick and smile","桜庭薫"],
+        59:["R","Imperial Command","神崎蘭子"], 60:["N","Cyber Core:Green","萩原雪歩"],
+        61:["N","Vampire Feathers","菊地真"], 62:["N","ダークフィルター","紫雲清夏"],
+        63:["SR","演出セット:ハッピーハロウィン!","伊吹翼"], 64:["SSR","ウィッチナイトパーティー(パラ)","如月千早"],
+        65:["SSR","ウィッチナイトパーティー(パラ)","島村卯月"], 66:["SSR","ウィッチナイトパーティー(パラ)","周防桃子"],
+        67:["SSR","ウィッチナイトパーティー(パラ)","八宮めぐる"], 68:["SSR","エターナルブライト(パラ)","舞田類"],
+        69:["SSR","エターナルブライト(パラ)","山下次郎"], 70:["SSR","sweet sweet time(SPパラ)","萩原雪歩"],
+        71:["SSR","クールに決めるっしょ!(SPパラ)","月村手毬"], 72:["UR","バイオレットフェアリー(パラ)","渋谷凛"]
+      };
+      var CARD_INFO_BY_SERIES = { "S2ツアーズ": CARD_INFO_TOURS, "S2": CARD_INFO_S2 };
       var SPECIAL_CARD = { "001": 1, "002": 2, "003": 3, "004": 4, "005": 5, "009": 9, "010": 10, "030": 30 };
-      function cardOf(token) {
-        var n = SPECIAL_CARD[token] || token;
-        return CARD_INFO[n] || null;
+      // 弾ごとの対応表で引く。特殊トークンはS2ツアーズ分。対応表のない弾・番号（S2の73〜84等）はnull
+      function cardOf(series, token) {
+        if (typeof token === "string") {
+          if (series !== "S2ツアーズ") return null;
+          return CARD_INFO_TOURS[SPECIAL_CARD[token]] || null;
+        }
+        var table = CARD_INFO_BY_SERIES[series];
+        return table ? (table[token] || null) : null;
       }
-      function cardChara(token) { var c = cardOf(token); return c ? c[2] : ""; }
-      function cardFull(token) {
-        var c = cardOf(token);
+      function cardChara(series, token) { var c = cardOf(series, token); return c ? c[2] : ""; }
+      function cardRarityChara(series, token) { var c = cardOf(series, token); return c ? c[0] + " " + c[2] : ""; }
+      function cardFull(series, token) {
+        var c = cardOf(series, token);
         return c ? c[0] + " " + c[1] + "（" + c[2] + "）" : "";
+      }
+      // 入力側（履歴・パッド）用：絞り込み中の弾の対応表を使う。
+      // 「すべての弾」では両弾の名前を併記する（特殊トークンはS2ツアーズのみ）
+      function inputCardFull(token) {
+        var f = (regState.filter && regState.filter.series) || "all";
+        if (f !== "all") return cardFull(f, token);
+        if (typeof token === "string") return cardFull("S2ツアーズ", token);
+        var parts = [];
+        var t = cardFull("S2ツアーズ", token); if (t) parts.push("S2ツアーズ：" + t);
+        var u = cardFull("S2", token); if (u) parts.push("S2：" + u);
+        return parts.join("／");
+      }
+      function inputCardShort(token) {
+        var f = (regState.filter && regState.filter.series) || "all";
+        if (f !== "all") return cardRarityChara(f, token);
+        if (typeof token === "string") return cardRarityChara("S2ツアーズ", token);
+        var parts = [];
+        var t = cardRarityChara("S2ツアーズ", token); if (t) parts.push("ツ " + t);
+        var u = cardRarityChara("S2", token); if (u) parts.push("S2 " + u);
+        return parts.join("／");
       }
 
       var input = [];        // 入力された数字の並び
@@ -1113,13 +1368,14 @@
       var detailEl = document.getElementById("detail");
       var resultsEl = document.getElementById("results");
       var filterSeriesEl = document.getElementById("filter-series");
-      var filterCountEl = document.getElementById("filter-count");
+      var filterMessageEl = document.getElementById("filter-message");
+      var filterToggleEl = document.getElementById("filter-toggle");
+      var filterBodyEl = document.getElementById("filter-body");
+      var filterSummaryEl = document.getElementById("filter-summary");
       var newSeriesInput = document.getElementById("new-series-input");
       var registerSeriesEl = document.getElementById("register-series");
       var registerSeriesNewEl = document.getElementById("register-series-new");
-      var registerTypeEl = document.getElementById("register-type");
 
-      function typeLabel(t) { return t === "tours" ? "ツアーズ配列" : "通常配列"; }
       function allSeries() {
         var out = [];
         SEQUENCES.forEach(function (seq) { if (out.indexOf(seq.series) === -1) out.push(seq.series); });
@@ -1127,23 +1383,21 @@
         return out;
       }
       function isVisible(seq) {
-        var f = regState.filter || { series: "all", arrayType: "all" };
-        return (f.series === "all" || seq.series === f.series) &&
-               (f.arrayType === "all" || seq.arrayType === f.arrayType);
+        var f = regState.filter || { series: "all" };
+        return f.series === "all" || seq.series === f.series;
       }
       function visibleSequences() { return SEQUENCES.filter(isVisible); }
       function filterLabel() {
-        var f = regState.filter || { series: "all", arrayType: "all" };
-        return (f.series === "all" ? "すべての弾" : "弾「" + f.series + "」") + "／" +
-               (f.arrayType === "all" ? "通常・ツアーズ両方" : typeLabel(f.arrayType));
+        var f = regState.filter || { series: "all" };
+        return f.series === "all" ? "すべての弾" : "弾「" + f.series + "」";
       }
 
       function posLabel(seq, idx) {
         var p = seq.flow[((idx % seq.total) + seq.total) % seq.total];
-        return "【" + seq.series + "・" + typeLabel(seq.arrayType) + "】" + seq.label + " NO." + p.no;
+        return "【" + seq.series + "】" + seq.label + " NO." + p.no;
       }
       function valueText(cell) {
-        if (cell.unknown) return "未判明";
+        if (cell.unknown) return cell.note ? "未判明（" + cell.note + "）" : "未判明";
         if (cell.uncertain) return cell.values[0] + "?（不確か）";
         if (cell.special) return cell.special + " (" + cell.name + ")";
         if (cell.candidate) {
@@ -1192,10 +1446,10 @@
             }
             var chip = document.createElement("span");
             chip.className = "num" + (SPECIAL_LABELS[n] ? " special" : "");
-            chip.title = cardFull(n);
+            chip.title = inputCardFull(n);
             chip.textContent = tokenLabel(n);
             var sm = document.createElement("small");
-            sm.textContent = cardChara(n);
+            sm.textContent = inputCardShort(n);
             chip.appendChild(sm);
             historyEl.appendChild(chip);
           });
@@ -1208,7 +1462,7 @@
         resultsEl.innerHTML = "";
         if (input.length === 0) {
           countEl.innerHTML = "候補 <small>—</small>";
-          detailEl.textContent = "数字を入力すると検索が始まります（対象：" + filterLabel() + "・" + visibleSequences().length + "本）";
+          detailEl.textContent = "数字を入力すると検索が始まります（対象：" + filterLabel() + "）";
           var empty = document.createElement("div");
           empty.className = "empty-state";
           empty.innerHTML = "出た数字を順に入力してください。<br>たとえば <strong>18 → 29 → 11</strong> と入れると、配列①の先頭が候補に残ります。";
@@ -1216,7 +1470,7 @@
           return;
         }
         countEl.innerHTML = "候補 " + matches.length + "<small> 件</small>";
-        detailEl.textContent = "入力 " + input.length + " 件（" + input.map(tokenLabel).join(" → ") + "）／対象：" + filterLabel() + "・" + visibleSequences().length + "本";
+        detailEl.textContent = "入力 " + input.length + " 件（" + input.map(tokenLabel).join(" → ") + "）／対象：" + filterLabel();
         if (matches.length === 0) {
           var none = document.createElement("div");
           none.className = "empty-state";
@@ -1225,7 +1479,7 @@
           none.appendChild(noneHead);
           none.appendChild(document.createElement("br"));
           none.appendChild(document.createTextNode(
-            "入力の順番や数字を確認するか、「1つ戻す」で直前の入力を取り消してください。弾・配列種別の絞り込み（現在：" + filterLabel() + "）で対象外になっている可能性もあります。"
+            "入力の順番や数字を確認するか、「1つ戻す」で直前の入力を取り消してください。弾の絞り込み（現在：" + filterLabel() + "）で対象外になっている可能性もあります。"
           ));
           resultsEl.appendChild(none);
           return;
@@ -1282,12 +1536,12 @@
             }
             var ch = document.createElement("div");
             ch.className = "c";
-            ch.textContent = cell.unknown ? "空欄" : (cell.candidate ? "候補：" : cell.uncertain ? "不確か：" : "") + cell.values.map(cardChara).join("/");
+            ch.textContent = cell.unknown ? (cell.note || "空欄") : (cell.candidate ? "候補：" : cell.uncertain ? "不確か：" : "") + cell.values.map(function (v) { return cardFull(seq.series, v); }).filter(function (x) { return x; }).join(" / ");
             var p = document.createElement("div");
             p.className = "p";
             p.textContent = seq.short + "・" + cell.no;
             item.title = posLabel(seq, idx) + "：" + valueText(cell) +
-              (cell.unknown ? "" : " " + cell.values.map(cardFull).join(" / "));
+              (cell.unknown ? "" : " " + cell.values.map(function (v) { return cardFull(seq.series, v); }).join(" / "));
             item.appendChild(v);
             item.appendChild(ch);
             item.appendChild(p);
@@ -1314,7 +1568,7 @@
             (cell.candidate ? " candidate" : "") + (cell.uncertain ? " uncertain" : "") +
             (cell.special ? " special" : "") + (cell.yellow && !cell.special ? " yellow" : "");
           div.title = posLabel(seq, idx) + "：" + valueText(cell) +
-            (cell.unknown ? "" : " " + cell.values.map(cardFull).join(" / "));
+            (cell.unknown ? "" : " " + cell.values.map(function (v) { return cardFull(seq.series, v); }).join(" / "));
           var no = document.createElement("span");
           no.className = "no";
           no.textContent = "NO." + cell.no;
@@ -1325,11 +1579,24 @@
             cell.candidate ? cell.values.join(",") :
             cell.uncertain ? cell.values[0] + "?" : cell.values[0];
           div.appendChild(v);
-          if (cell.special || cell.unknown || cell.candidate || cell.uncertain) {
-            var nm = document.createElement("span");
-            nm.className = "nm";
-            nm.textContent = cell.unknown ? "未判明" : cell.candidate ? "候補" : cell.uncertain ? "不確か" : cell.name;
+          // 番号の下に、その配列の弾の対応表でレア度・カード名・キャラ名を表示する
+          var nm = document.createElement("span");
+          nm.className = "nm";
+          if (cell.unknown) {
+            nm.textContent = cell.note || "未判明";
             div.appendChild(nm);
+          } else {
+            var labels = cell.values.map(function (v) { return cardRarityChara(seq.series, v); }).filter(function (x) { return x; });
+            nm.textContent = (cell.candidate ? "候補 " : cell.uncertain ? "不確か " : "") +
+              (labels.length ? labels.join(" / ") : (cell.special ? cell.name : ""));
+            if (nm.textContent) div.appendChild(nm);
+            var cardNames = cell.values.map(function (v) { var c = cardOf(seq.series, v); return c ? c[1] : ""; }).filter(function (x) { return x; });
+            if (cardNames.length) {
+              var cn = document.createElement("span");
+              cn.className = "cn";
+              cn.textContent = cardNames.join(" / ");
+              div.appendChild(cn);
+            }
           }
           seq.cellEls[idx] = div;
           gridEl.appendChild(div);
@@ -1385,30 +1652,72 @@
         render();
       }
 
-      // 数字パッド 1〜29
-      for (var n = 1; n <= 29; n++) {
-        (function (num) {
-          var btn = document.createElement("button");
-          btn.type = "button";
-          btn.title = num + " " + cardFull(num);
-          btn.setAttribute("aria-label", num + " " + cardFull(num) + " を入力に追加");
-          var pn = document.createElement("span");
-          pn.className = "pn";
-          pn.textContent = num;
-          var pc = document.createElement("span");
-          pc.className = "pc";
-          pc.textContent = cardChara(num);
-          btn.appendChild(pn);
-          btn.appendChild(pc);
-          btn.addEventListener("click", function () {
-            setInput(input.concat([num]), false);
-          });
-          padEl.appendChild(btn);
-        })(n);
+      // 数字パッドは弾ごとに打てる数字を変える：
+      // S2ツアーズ＝1〜30＋特殊トークン（001・002・003・004・005・009・010・030）、
+      // S2＝1〜84のみ（特殊トークンは出さない）、すべての弾・その他の弾＝1〜84＋特殊トークン。
+      // 30は通常の30番で、030特殊トークンとは別。弾を切り替えると rebuildAll 経由で再描画される。
+      var padHighEl = document.getElementById("pad-high");
+      var padHighDetailsEl = document.getElementById("pad-high-details");
+      var padHighSummaryEl = document.getElementById("pad-high-summary");
+      var padSpecialEl = document.getElementById("pad-special");
+      var inputSubEl = document.getElementById("input-sub");
+      function padConfig() {
+        var series = (regState.filter && regState.filter.series) || "all";
+        if (series === "S2ツアーズ") return { series: series, max: 30, special: true };
+        if (series === "S2") return { series: series, max: 84, special: false };
+        return { series: series, max: 84, special: true };
       }
+      function buildPad() {
+        var cfg = padConfig();
+        padEl.innerHTML = "";
+        if (padHighEl) padHighEl.innerHTML = "";
+        if (padHighDetailsEl) padHighDetailsEl.hidden = cfg.max <= 30;
+        if (padSpecialEl) padSpecialEl.hidden = !cfg.special;
+        if (padHighSummaryEl) padHighSummaryEl.textContent = "31〜" + cfg.max + "のパッド";
+        if (padHighEl) padHighEl.setAttribute("aria-label", "数字パッド（31〜" + cfg.max + "）");
+        padEl.setAttribute("aria-label", "数字パッド（1〜" + Math.min(30, cfg.max) + "）");
+        if (inputSubEl) {
+          inputSubEl.textContent = "数字をタップするたびに、並びが一致する位置を検索します。入力を増やすほど候補が絞り込まれます。" +
+            (cfg.series === "S2ツアーズ" ? "S2ツアーズは1〜30と特殊トークン（001・002・003・004・005・009・010・030）が打てます。"
+            : cfg.series === "S2" ? "S2は1〜84が打てます（特殊トークンはありません）。"
+            : "1〜84と特殊トークン（001・002・003・004・005・009・010・030）が打てます。");
+        }
+        textInput.placeholder = cfg.series === "S2ツアーズ"
+          ? "テキスト入力も可（例：18 29 11／001 002 003 004 005 009 010 030）"
+          : cfg.series === "S2"
+          ? "テキスト入力も可（例：8 27 15 5 6 9／1〜84）"
+          : "テキスト入力も可（例：18 29 11／S2は 8 27 15 5 6 9／001 002 003 004 005 009 010 030）";
+        document.querySelectorAll(".pad-special button").forEach(function (btn) {
+          var tok = btn.getAttribute("data-token");
+          btn.title = tok + (cardFull("S2ツアーズ", tok) ? " " + cardFull("S2ツアーズ", tok) : "");
+        });
+        for (var n = 1; n <= cfg.max; n++) {
+          (function (num) {
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.title = num + (inputCardFull(num) ? " " + inputCardFull(num) : "");
+            btn.setAttribute("aria-label", num + (inputCardFull(num) ? " " + inputCardFull(num) : "") + " を入力に追加");
+            var pn = document.createElement("span");
+            pn.className = "pn";
+            pn.textContent = num;
+            btn.appendChild(pn);
+            var chara = inputCardShort(num);
+            if (chara) {
+              var pc = document.createElement("span");
+              pc.className = "pc";
+              pc.textContent = chara;
+              btn.appendChild(pc);
+            }
+            btn.addEventListener("click", function () {
+              setInput(input.concat([num]), false);
+            });
+            (num <= 30 ? padEl : padHighEl).appendChild(btn);
+          })(n);
+        }
+      }
+      buildPad();
 
       document.querySelectorAll(".pad-special button").forEach(function (btn) {
-        btn.title = btn.getAttribute("data-token") + " " + cardFull(btn.getAttribute("data-token"));
         btn.addEventListener("click", function () {
           setInput(input.concat([btn.getAttribute("data-token")]), false);
         });
@@ -1421,37 +1730,49 @@
         setInput([], false);
       });
 
-      // テキスト入力：スペース・カンマ区切りの数字をそのまま反映
+      // テキスト入力：スペース・カンマ区切りの数字を、選択中の弾で打てる範囲だけ反映する
+      // （S2ツアーズ＝1〜30＋特殊トークン、S2＝1〜84のみで特殊トークンは受け付けない、
+      // すべての弾・その他の弾＝1〜84＋特殊トークン）
       textInput.addEventListener("input", function () {
+        var cfg = padConfig();
         var tokens = textInput.value.split(/[^0-9]+/).filter(function (t) { return t !== ""; });
         var nums = [];
         for (var i = 0; i < tokens.length; i++) {
-          if (SPECIAL_LABELS[tokens[i]]) { nums.push(tokens[i]); continue; }
+          if (SPECIAL_LABELS[tokens[i]]) {
+            if (cfg.special) nums.push(tokens[i]);
+            continue;
+          }
           var v = parseInt(tokens[i], 10);
-          if (v >= 1 && v <= 29) nums.push(v);
+          if (v >= 1 && v <= cfg.max) nums.push(v);
         }
         setInput(nums, true);
       });
 
       (function buildCardList() {
-        var grid = document.getElementById("card-grid");
-        for (var i = 1; i <= 30; i++) {
-          var c = CARD_INFO[i];
-          var div = document.createElement("div");
-          var no = document.createElement("span");
-          no.className = "no";
-          no.textContent = (i < 10 ? "0" : "") + i + " ";
-          var rar = document.createElement("span");
-          rar.className = "rar";
-          rar.textContent = c[0] + " ";
-          var nm = document.createElement("span");
-          nm.textContent = c[1] + " ";
-          var ch = document.createElement("span");
-          ch.className = "ch";
-          ch.textContent = c[2];
-          div.appendChild(no); div.appendChild(rar); div.appendChild(nm); div.appendChild(ch);
-          grid.appendChild(div);
+        function fill(gridId, table, max, pad) {
+          var grid = document.getElementById(gridId);
+          if (!grid) return;
+          for (var i = 1; i <= max; i++) {
+            var c = table[i];
+            if (!c) continue;
+            var div = document.createElement("div");
+            var no = document.createElement("span");
+            no.className = "no";
+            no.textContent = (pad && i < 100 ? (i < 10 ? "00" : "0") : (i < 10 ? "0" : "")) + i + " ";
+            var rar = document.createElement("span");
+            rar.className = "rar";
+            rar.textContent = c[0] + " ";
+            var nm = document.createElement("span");
+            nm.textContent = c[1] + " ";
+            var ch = document.createElement("span");
+            ch.className = "ch";
+            ch.textContent = c[2];
+            div.appendChild(no); div.appendChild(rar); div.appendChild(nm); div.appendChild(ch);
+            grid.appendChild(div);
+          }
         }
+        fill("card-grid-tours", CARD_INFO_TOURS, 30, true);
+        fill("card-grid-s2", CARD_INFO_S2, 72, false);
       })();
 
       // ---- 自動登録 ----
@@ -1470,7 +1791,7 @@
         return (tok && tok.uncertain) ? text + "?" : text;
       }
       function cellRawValues(cell) {
-        if (cell === null || cell === undefined) return null;
+        if (cell === null || cell === undefined || (cell && cell.unknown)) return null;
         if (cell.candidates) return cell.candidates;
         if (typeof cell === "object" && "v" in cell) return [cell.v];
         return [cell];
@@ -1482,10 +1803,9 @@
       }
       function parseSingleToken(part) {
         if (SPECIAL_NAMES[part]) return part;
-        if (part === "30") return "030";
         if (!/^\d+$/.test(part)) return null;
         var v = parseInt(part, 10);
-        return (v >= 1 && v <= 29) ? v : null;
+        return (v >= 1 && v <= 99) ? v : null;
       }
       function parseRegisterInput(text) {
         var normalized = String(text || "").replace(/[０-９]/g, function (c) {
@@ -1507,14 +1827,14 @@
       }
 
       function isCircular(seq) {
-        return seq.base && seq.id !== "extra4" && seq.id !== "extra5" && seq.total === 100;
+        return seq.base && seq.id !== "extra4" && seq.id !== "extra5" && seq.id !== "s2-br" && seq.id !== "s2-er" && seq.total === 100;
       }
       // 番号列が矛盾なくはまる位置を全配列から探す。
       // known=既知セルとの一致数（重なりの証拠）、fills=空欄・延長・候補の絞り込みで新たに記録できる数
-      function findAlignments(tokens, series, arrayType) {
+      function findAlignments(tokens, series) {
         var L = tokens.length, out = [];
         SEQUENCES.filter(function (seq) {
-          return seq.series === series && seq.arrayType === arrayType;
+          return seq.series === series;
         }).forEach(function (seq) {
           var circular = isCircular(seq);
           var offsets = [];
@@ -1546,7 +1866,7 @@
       }
       function placementLabel(al, tokens) {
         var seq = al.seq;
-        var prefix = "【" + seq.series + "・" + typeLabel(seq.arrayType) + "】";
+        var prefix = "【" + seq.series + "】";
         if (al.circular) {
           var startNo = ((al.offset % seq.total) + seq.total) % seq.total + 1;
           var endNo = ((al.offset + tokens.length - 1) % seq.total + seq.total) % seq.total + 1;
@@ -1599,8 +1919,8 @@
         return false;
       }
 
-      function focusFilter(series, arrayType) {
-        regState.filter = { series: series, arrayType: arrayType };
+      function focusFilter(series) {
+        regState.filter = { series: series };
       }
       function applyPlacement(tokens, al) {
         var seq = al.seq;
@@ -1658,7 +1978,7 @@
         } else {
           regState.extras.forEach(function (ex) { if (ex.id === seq.id) ex.cells = newCells; });
         }
-        focusFilter(seq.series, seq.arrayType);
+        focusFilter(seq.series);
         saveState();
         rebuildAll();
         var reflected = reflectInSearch(tokens);
@@ -1668,36 +1988,35 @@
         ]));
       }
 
-      function registerAsNewExtra(tokens, series, arrayType) {
+      function registerAsNewExtra(tokens, series) {
         var label = "追加配列" + regState.nextExtraNum;
         snapshot(label + "の新規登録");
         regState.extras.push({
           id: "user" + Date.now().toString(36),
           label: label,
           series: series,
-          arrayType: arrayType,
           cells: tokens.map(cloneTok)
         });
         regState.nextExtraNum++;
-        focusFilter(series, arrayType);
+        focusFilter(series);
         saveState();
         rebuildAll();
         var reflected = reflectInSearch(tokens);
-        showResult("", "登録しました：【" + series + "・" + typeLabel(arrayType) + "】新しい「" + label + "」（" + tokens.length + "位置）として記録", [
+        showResult("", "登録しました：【" + series + "】新しい「" + label + "」（" + tokens.length + "位置）として記録", [
           "並び：" + tokens.map(tokenText).join(" → "),
           reflected ? "検索欄にも同じ並びを入れたので、候補と次の数字で確認できます。" : "候補を含む並びのため、検索欄への自動反映はしていません。"
         ]);
       }
 
-      function registerTokens(tokens, series, arrayType) {
+      function registerTokens(tokens, series) {
         if (tokens.length === 0) {
           showResult("error", "番号列が空です", ["番号列を入力するか、画像から読み取って確認してから登録してください。"]);
           return;
         }
-        var als = findAlignments(tokens, series, arrayType);
+        var als = findAlignments(tokens, series);
         var full = als.filter(function (a) { return a.fills === 0; });
         if (full.length > 0) {
-          focusFilter(series, arrayType);
+          focusFilter(series);
           saveState();
           rebuildAll();
           reflectInSearch(tokens);
@@ -1718,7 +2037,7 @@
             }),
             ties.slice(0, 8).map(function (a) {
               return { label: placementLabel(a, tokens) + "へ記録", primary: true, fn: function () { applyPlacement(tokens, a); } };
-            }).concat([{ label: "新しい追加配列として登録", fn: function () { registerAsNewExtra(tokens, series, arrayType); } }]));
+            }).concat([{ label: "新しい追加配列として登録", fn: function () { registerAsNewExtra(tokens, series); } }]));
           return;
         }
         var weak = als.filter(function (a) { return a.known === 1 && a.fills > 0; })
@@ -1730,10 +2049,10 @@
             }).concat(["心当たりの位置があれば選んでください。なければ新しい追加配列として登録できます。"]),
             weak.slice(0, 8).map(function (a) {
               return { label: placementLabel(a, tokens) + "へ記録", fn: function () { applyPlacement(tokens, a); } };
-            }).concat([{ label: "新しい追加配列として登録", primary: true, fn: function () { registerAsNewExtra(tokens, series, arrayType); } }]));
+            }).concat([{ label: "新しい追加配列として登録", primary: true, fn: function () { registerAsNewExtra(tokens, series); } }]));
           return;
         }
-        registerAsNewExtra(tokens, series, arrayType);
+        registerAsNewExtra(tokens, series);
       }
 
       document.getElementById("register-btn").addEventListener("click", function () {
@@ -1743,13 +2062,14 @@
             ["番号は1〜29、特殊トークンは001・002・003・004・005・009・010・030、候補は 7/8、不確かな値は 14? の形で入力してください。"]);
           return;
         }
-        var newSeries = registerSeriesNewEl.value.trim().slice(0, 30);
-        var series = newSeries || registerSeriesEl.value || "S2Ex";
+        var newSeriesRaw = registerSeriesNewEl.value.trim().slice(0, 30);
+        var newSeries = newSeriesRaw ? normalizeSeriesName(newSeriesRaw) : "";
+        var series = newSeries || normalizeSeriesName(registerSeriesEl.value);
         if (newSeries && allSeries().indexOf(newSeries) === -1) {
           regState.customSeries = (regState.customSeries || []).concat([newSeries]);
           saveState();
         }
-        registerTokens(parsed.tokens, series, validArrayType(registerTypeEl.value));
+        registerTokens(parsed.tokens, series);
         registerSeriesNewEl.value = "";
       });
 
@@ -1760,7 +2080,7 @@
           return;
         }
         regState.modified = last.modified;
-        regState.extras = last.extras;
+        regState.extras = sanitizeExtras(last.extras);
         regState.meta = sanitizeMeta(last.meta);
         regState.customSeries = sanitizeSeriesList(last.customSeries);
         regState.nextExtraNum = last.nextExtraNum;
@@ -1777,6 +2097,10 @@
         for (var i = 0; i < arr.length; i++) {
           var cell = arr[i];
           if (cell === null) { out.push(null); continue; }
+          if (cell && typeof cell === "object" && cell.unknown) {
+            out.push({ unknown: true, note: String(cell.note || "").slice(0, 30) });
+            continue;
+          }
           if (cell && typeof cell === "object" && "v" in cell) {
             var uv = parseSingleToken(String(cell.v));
             if (uv === null) return null;
@@ -1817,8 +2141,7 @@
             extras.push({
               id: "user" + Date.now().toString(36) + i,
               label: (ex.label && String(ex.label).slice(0, 30)) || ("追加配列" + (6 + i)),
-              series: String(ex.series || "S2Ex").trim().slice(0, 30) || "S2Ex",
-              arrayType: validArrayType(ex.arrayType),
+              series: normalizeSeriesName(ex.series),
               cells: cells
             });
           });
@@ -1826,36 +2149,33 @@
         snapshot("JSON読み込み前の状態");
         regState.modified = modified;
         regState.extras = extras;
-        // 旧形式JSON（meta/customSeriesなし）は既定のS2Ex・通常配列として読み込む
+        // 旧形式JSON（meta/customSeriesなし）は既定の弾「S2ツアーズ」として読み込む（arrayTypeは無視）
         regState.meta = sanitizeMeta(data.meta);
         regState.customSeries = sanitizeSeriesList(data.customSeries);
         extras.forEach(function (ex) {
-          if (ex.series !== "S2Ex" && regState.customSeries.indexOf(ex.series) === -1) regState.customSeries.push(ex.series);
+          if (ex.series !== "S2ツアーズ" && regState.customSeries.indexOf(ex.series) === -1) regState.customSeries.push(ex.series);
         });
         Object.keys(regState.meta).forEach(function (id) {
           var name = regState.meta[id].series;
-          if (name !== "S2Ex" && regState.customSeries.indexOf(name) === -1) regState.customSeries.push(name);
+          if (name !== "S2ツアーズ" && regState.customSeries.indexOf(name) === -1) regState.customSeries.push(name);
         });
         if (data.filter && typeof data.filter === "object") {
-          regState.filter = {
-            series: String(data.filter.series || "all").trim().slice(0, 30) || "all",
-            arrayType: ["all", "normal", "tours"].indexOf(data.filter.arrayType) !== -1 ? data.filter.arrayType : "all"
-          };
+          regState.filter = { series: normalizeFilterSeries(data.filter.series) };
         } else {
-          regState.filter = { series: "all", arrayType: "all" };
+          regState.filter = { series: "all" };
         }
         if (typeof data.nextExtraNum === "number" && data.nextExtraNum >= 6) regState.nextExtraNum = data.nextExtraNum;
         saveState();
         rebuildAll();
         showResult("", "JSONを読み込みました", [
-          "既存配列への記録：" + Object.keys(modified).length + "本／追加配列：" + extras.length + "本／弾・種別の設定：" + Object.keys(regState.meta).length + "本分",
+          "既存配列への記録：" + Object.keys(modified).length + "本／追加配列：" + extras.length + "本／弾の設定：" + Object.keys(regState.meta).length + "本分",
           "検索・次の数字・配列表に反映済みです。"
         ]);
       }
       document.getElementById("export-btn").addEventListener("click", function () {
         var fullMeta = {};
         SEQUENCES.filter(function (seq) { return seq.base; }).forEach(function (seq) {
-          fullMeta[seq.id] = { series: seq.series, arrayType: seq.arrayType };
+          fullMeta[seq.id] = { series: seq.series };
         });
         var data = {
           version: 2,
@@ -1912,7 +2232,7 @@
         regState.extras = [];
         regState.meta = {};
         regState.customSeries = [];
-        regState.filter = { series: "all", arrayType: "all" };
+        regState.filter = { series: "all" };
         regState.nextExtraNum = 6;
         saveState();
         rebuildAll();
@@ -2020,7 +2340,7 @@
       var filterMessage = "";
       function renderFilterUI() {
         var seriesList = allSeries();
-        var f = regState.filter || { series: "all", arrayType: "all" };
+        var f = regState.filter || { series: "all" };
         if (f.series !== "all" && seriesList.indexOf(f.series) === -1) {
           f.series = "all";
           regState.filter = f;
@@ -2037,9 +2357,6 @@
           filterSeriesEl.appendChild(opt);
         });
         filterSeriesEl.value = f.series;
-        document.querySelectorAll("[data-filter-type]").forEach(function (btn) {
-          btn.setAttribute("aria-pressed", btn.getAttribute("data-filter-type") === f.arrayType ? "true" : "false");
-        });
         var prevReg = registerSeriesEl.value;
         registerSeriesEl.innerHTML = "";
         seriesList.forEach(function (name) {
@@ -2050,7 +2367,8 @@
         });
         if (seriesList.indexOf(prevReg) !== -1) registerSeriesEl.value = prevReg;
         else if (f.series !== "all") registerSeriesEl.value = f.series;
-        else if (seriesList.indexOf("S2Ex") !== -1) registerSeriesEl.value = "S2Ex";
+        else if (seriesList.indexOf("S2ツアーズ") !== -1) registerSeriesEl.value = "S2ツアーズ";
+        applyFilterOpen();
       }
       function countsOf(seqs) {
         return {
@@ -2071,7 +2389,7 @@
         visible.forEach(function (seq) {
           var chip = document.createElement("span");
           chip.className = "step";
-          chip.textContent = seq.label + "（" + seq.series + "・" + (seq.arrayType === "tours" ? "ツアーズ" : "通常") + "）";
+          chip.textContent = seq.label + "（" + seq.series + "）";
           flowEl.appendChild(chip);
         });
         var note = document.createElement("span");
@@ -2080,17 +2398,13 @@
           "／全体 " + countsText(countsOf(SEQUENCES)) +
           "。各配列は別々の並びで、列同士はつながっていません。空欄は未判明としてNO.を保持し、検索では一致しません。「?」付きは不確かな値で、その値では検索に一致します。";
         flowEl.appendChild(note);
-        filterCountEl.innerHTML = "";
-        var strong = document.createElement("strong");
-        strong.textContent = "現在の対象：" + filterLabel() + " — " + countsText(countsOf(visible));
-        filterCountEl.appendChild(strong);
-        filterCountEl.appendChild(document.createTextNode(
-          "（全体 " + countsText(countsOf(SEQUENCES)) + "）" + (filterMessage ? "　" + filterMessage : "")
-        ));
+        // 件数は下部「データ概要」だけに表示し、絞り込みパネルには操作メッセージのみ出す
+        filterMessageEl.textContent = filterMessage || "";
+        filterMessageEl.hidden = !filterMessage;
         var emptyEl = document.getElementById("table-empty");
         if (visible.length === 0) {
           emptyEl.hidden = false;
-          emptyEl.innerHTML = "<strong>この弾・種別の配列はまだありません。</strong><br>下の自動登録で弾・種別を選んで番号列を登録すると、ここに配列表が追加されます。";
+          emptyEl.innerHTML = "<strong>この弾の配列はまだありません。</strong><br>下の自動登録で弾を選んで番号列を登録すると、ここに配列表が追加されます。";
         } else {
           emptyEl.hidden = true;
           emptyEl.innerHTML = "";
@@ -2100,7 +2414,7 @@
         container.innerHTML = "";
         var badge = document.createElement("span");
         badge.className = "badge";
-        badge.textContent = seq.series + "・" + typeLabel(seq.arrayType);
+        badge.textContent = seq.series;
         container.appendChild(badge);
         function makeSelect(labelText, values, current, onChange) {
           var label = document.createElement("label");
@@ -2118,31 +2432,28 @@
           label.appendChild(sel);
           container.appendChild(label);
         }
-        function applyMeta(series, arrayType) {
-          snapshot(seq.label + "の弾・種別変更");
+        function applyMeta(series) {
+          snapshot(seq.label + "の弾変更");
           if (seq.base) {
             regState.meta = regState.meta || {};
-            regState.meta[seq.id] = { series: series, arrayType: arrayType };
+            regState.meta[seq.id] = { series: series };
           } else {
             regState.extras.forEach(function (ex) {
-              if (ex.id === seq.id) { ex.series = series; ex.arrayType = arrayType; }
+              if (ex.id === seq.id) { ex.series = series; delete ex.arrayType; }
             });
           }
-          var f = regState.filter || { series: "all", arrayType: "all" };
-          if ((f.series !== "all" && f.series !== series) || (f.arrayType !== "all" && f.arrayType !== arrayType)) {
-            regState.filter = { series: "all", arrayType: "all" };
-            filterMessage = seq.label + "を【" + series + "・" + typeLabel(arrayType) + "】へ変更したため、絞り込みを「すべて」に戻しました。";
+          var f = regState.filter || { series: "all" };
+          if (f.series !== "all" && f.series !== series) {
+            regState.filter = { series: "all" };
+            filterMessage = seq.label + "を【" + series + "】へ変更したため、絞り込みを「すべての弾」に戻しました。";
           } else {
-            filterMessage = seq.label + "を【" + series + "・" + typeLabel(arrayType) + "】に変更しました。";
+            filterMessage = seq.label + "を【" + series + "】に変更しました。";
           }
           saveState();
           rebuildAll();
         }
         makeSelect("弾", allSeries().map(function (name) { return [name, name]; }), seq.series, function (v) {
-          applyMeta(v, seq.arrayType);
-        });
-        makeSelect("種別", [["normal", "通常配列"], ["tours", "ツアーズ配列"]], seq.arrayType, function (v) {
-          applyMeta(seq.series, validArrayType(v));
+          applyMeta(v);
         });
         var hint = document.createElement("span");
         hint.textContent = "新しい弾へ移すときは、上の「新しい弾を追加」で先に弾を作ってください。";
@@ -2174,25 +2485,27 @@
           }
         });
       }
+      function applyFilterOpen() {
+        var open = regState.filterOpen !== false;
+        filterBodyEl.hidden = !open;
+        filterToggleEl.setAttribute("aria-expanded", open ? "true" : "false");
+        filterToggleEl.textContent = open ? "閉じる" : "開く";
+        filterSummaryEl.textContent = "現在：" + filterLabel();
+      }
+      filterToggleEl.addEventListener("click", function () {
+        regState.filterOpen = regState.filterOpen === false ? true : false;
+        saveState();
+        applyFilterOpen();
+      });
       filterSeriesEl.addEventListener("change", function () {
-        regState.filter = { series: filterSeriesEl.value, arrayType: (regState.filter || {}).arrayType || "all" };
+        regState.filter = { series: filterSeriesEl.value };
         filterMessage = "";
         saveState();
         rebuildAll();
       });
-      document.querySelectorAll("[data-filter-type]").forEach(function (btn) {
-        btn.addEventListener("click", function () {
-          regState.filter = {
-            series: (regState.filter || {}).series || "all",
-            arrayType: btn.getAttribute("data-filter-type")
-          };
-          filterMessage = "";
-          saveState();
-          rebuildAll();
-        });
-      });
       function addNewSeries() {
-        var name = newSeriesInput.value.trim().slice(0, 30);
+        var rawName = newSeriesInput.value.trim().slice(0, 30);
+        var name = rawName ? normalizeSeriesName(rawName) : "";
         if (!name) {
           filterMessage = "弾名を入力してください（例：S3Ex）。";
           renderFlowAndCounts();
@@ -2218,6 +2531,9 @@
 
       function rebuildAll() {
         buildSequences();
+        buildPad();
+        var highDetails = document.getElementById("pad-high-details");
+        if (highDetails && regState.filter && regState.filter.series === "S2") highDetails.open = true;
         ensureBaseSections();
         renderFilterUI();
         SEQUENCES.forEach(function (seq) {
@@ -2247,14 +2563,14 @@
           section.setAttribute("data-seq-section", seq.id);
           section.style.display = isVisible(seq) ? "" : "none";
           var h = document.createElement("h3");
-          h.textContent = seq.label + "（" + seq.series + "・" + typeLabel(seq.arrayType) + "・" + seq.total + "位置・判明" + knownCount(seq) +
+          h.textContent = seq.label + "（" + seq.series + "・" + seq.total + "位置・判明" + knownCount(seq) +
             (uncertainCount(seq) ? "・?" + uncertainCount(seq) : "") + "・自動登録）";
           var meta = document.createElement("div");
           meta.className = "seq-meta";
           populateMeta(meta, seq);
           var p = document.createElement("p");
           p.className = "sub";
-          p.textContent = "自動登録で追加された配列です。同じ弾・同じ種別の絞り込みで検索対象に含まれます。";
+          p.textContent = "自動登録で追加された配列です。同じ弾の絞り込みで検索対象に含まれます。";
           var grid = document.createElement("div");
           grid.className = "extra-grid";
           grid.setAttribute("aria-label", seq.label + "の表");
@@ -2266,18 +2582,13 @@
           buildGrid(seq, grid);
         });
         renderFlowAndCounts();
-        var totalKnown = SEQUENCES.reduce(function (sum, s) { return sum + knownCount(s); }, 0);
-        var totalUncertain = SEQUENCES.reduce(function (sum, s) { return sum + uncertainCount(s); }, 0);
-        var totalCells = SEQUENCES.reduce(function (sum, s) { return sum + s.total; }, 0);
         var modifiedLabels = Object.keys(regState.modified).map(function (id) {
           var def = SEQ_DEFS.filter(function (d) { return d.id === id; })[0];
           return def ? def.label : id;
         });
         registerStatus.innerHTML = "";
         var strong = document.createElement("strong");
-        strong.textContent = "現在の対象（" + filterLabel() + "）：" + countsText(countsOf(visibleSequences())) +
-          "／全体：全" + SEQUENCES.length + "本・" + totalCells + "位置（判明" + totalKnown +
-          (totalUncertain ? "・?" + totalUncertain : "") + "）";
+        strong.textContent = "現在の対象：" + filterLabel();
         registerStatus.appendChild(strong);
         registerStatus.appendChild(document.createTextNode(
           "／既存配列への記録：" + (modifiedLabels.length ? modifiedLabels.join("、") : "なし") +
