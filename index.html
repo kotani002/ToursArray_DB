@@ -1,0 +1,2293 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>配列検索ツール</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #eef1f6;
+        --panel: #ffffff;
+        --panel-2: #f4f6fb;
+        --ink: #17203a;
+        --muted: #5b6884;
+        --line: #d4dbe8;
+        --accent: #2456c8;
+        --accent-ink: #ffffff;
+        --accent-soft: #dbe6ff;
+        --match-bg: #bcd2ff;
+        --start-bg: #2456c8;
+        --next-bg: #ffe1a8;
+        --next-ring: #d98a00;
+        --yellow-cell: #ffd21f;
+        --yellow-ink: #3a2f00;
+        --red-ink: #d81e1e;
+        --danger: #c62f3b;
+        --chip: #e8edf7;
+        --shadow: 0 10px 28px rgba(23, 32, 58, 0.10);
+        --radius: 16px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0c1120;
+          --panel: #151d33;
+          --panel-2: #1a2440;
+          --ink: #eef2ff;
+          --muted: #a3b0cf;
+          --line: #2c3a5e;
+          --accent: #6f9bff;
+          --accent-ink: #0a1230;
+          --accent-soft: #24366b;
+          --match-bg: #2d4a9e;
+          --start-bg: #8db2ff;
+          --next-bg: #6b4d08;
+          --next-ring: #ffb52e;
+          --yellow-cell: #ffd21f;
+          --yellow-ink: #3a2f00;
+          --red-ink: #ff7a7a;
+          --danger: #ff8a94;
+          --chip: #223159;
+          --shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", system-ui, sans-serif;
+        font-variant-numeric: tabular-nums;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      button, input { font: inherit; }
+      button { cursor: pointer; }
+      button:focus-visible, input:focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .wrap {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 18px 16px 40px;
+      }
+      .flow {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 8px;
+        margin: 2px 0 16px;
+        color: var(--muted);
+        font-size: 0.92rem;
+        font-weight: 600;
+      }
+      .flow .step {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 4px 12px;
+        color: var(--ink);
+      }
+      .flow .arrow { color: var(--accent); font-weight: 800; }
+      .flow .note { font-weight: 500; }
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(320px, 420px) 1fr;
+        gap: 18px;
+        align-items: start;
+      }
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        padding: 18px;
+      }
+      .panel h2 {
+        margin: 0 0 4px;
+        font-size: 1.12rem;
+        letter-spacing: 0.01em;
+      }
+      .panel .sub {
+        margin: 0 0 14px;
+        color: var(--muted);
+        font-size: 0.88rem;
+        line-height: 1.55;
+      }
+      .input-panel { position: sticky; top: 14px; }
+      .history-label {
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: var(--muted);
+        margin-bottom: 6px;
+      }
+      .history {
+        min-height: 52px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        background: var(--panel-2);
+        border: 1px dashed var(--line);
+        border-radius: 12px;
+        padding: 8px 10px;
+        margin-bottom: 12px;
+      }
+      .history .empty { color: var(--muted); font-size: 0.9rem; }
+      .history .num {
+        background: var(--accent);
+        color: var(--accent-ink);
+        font-weight: 800;
+        font-size: 1.05rem;
+        min-width: 40px;
+        text-align: center;
+        padding: 5px 8px;
+        border-radius: 9px;
+      }
+      .history .sep { color: var(--muted); font-weight: 700; }
+      .text-row { display: flex; gap: 8px; margin-bottom: 14px; }
+      .text-row input {
+        flex: 1;
+        min-width: 0;
+        min-height: 48px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--panel-2);
+        color: var(--ink);
+        padding: 10px 12px;
+        font-size: 1rem;
+      }
+      .text-row input::placeholder { color: var(--muted); }
+      .pad {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 8px;
+      }
+      .pad button {
+        min-height: 56px;
+        border: 1px solid var(--line);
+        border-radius: 13px;
+        background: var(--panel-2);
+        color: var(--ink);
+        font-size: 1.22rem;
+        font-weight: 800;
+        transition: background 0.12s ease, transform 0.06s ease;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .pad button:active {
+        background: var(--accent);
+        color: var(--accent-ink);
+        transform: scale(0.96);
+      }
+      @media (hover: hover) {
+        .pad button:hover { background: var(--accent-soft); }
+      }
+      .actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin-top: 12px;
+      }
+      .actions button {
+        min-height: 52px;
+        border-radius: 13px;
+        font-weight: 800;
+        font-size: 1rem;
+        border: 1px solid var(--line);
+        background: var(--panel);
+        color: var(--ink);
+        touch-action: manipulation;
+      }
+      .actions button:disabled { opacity: 0.4; cursor: default; }
+      .actions .clear { color: var(--danger); }
+      .status-line {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 8px 14px;
+        margin-bottom: 12px;
+      }
+      .status-line .count {
+        font-size: 1.5rem;
+        font-weight: 900;
+      }
+      .status-line .count small { font-size: 0.95rem; font-weight: 700; color: var(--muted); }
+      .status-line .detail { color: var(--muted); font-size: 0.9rem; }
+      .empty-state {
+        border: 1px dashed var(--line);
+        border-radius: 12px;
+        padding: 22px 16px;
+        text-align: center;
+        color: var(--muted);
+        line-height: 1.7;
+        background: var(--panel-2);
+      }
+      .empty-state strong { color: var(--ink); }
+      .candidates { display: grid; gap: 12px; }
+      .candidate {
+        text-align: left;
+        width: 100%;
+        background: var(--panel-2);
+        border: 2px solid var(--line);
+        border-radius: 14px;
+        padding: 14px 16px;
+        color: var(--ink);
+      }
+      .candidate.selected { border-color: var(--accent); }
+      .candidate .where {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 6px 10px;
+        margin-bottom: 10px;
+      }
+      .candidate .where .pos { font-size: 1.08rem; font-weight: 900; }
+      .candidate .where .range { color: var(--muted); font-size: 0.86rem; }
+      .candidate .where .tap-hint {
+        margin-left: auto;
+        color: var(--accent);
+        font-size: 0.78rem;
+        font-weight: 700;
+      }
+      .next-label {
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: var(--muted);
+        margin-bottom: 5px;
+      }
+      .next-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: stretch;
+      }
+      .next-item {
+        background: var(--chip);
+        border-radius: 10px;
+        padding: 5px 9px 4px;
+        text-align: center;
+        min-width: 46px;
+      }
+      .next-item .v { font-size: 1.12rem; font-weight: 900; line-height: 1.15; }
+      .next-item .p { font-size: 0.66rem; color: var(--muted); line-height: 1.2; white-space: nowrap; }
+      .next-item.first {
+        background: var(--next-bg);
+        box-shadow: inset 0 0 0 2px var(--next-ring);
+        min-width: 58px;
+      }
+      .next-item.first .v { font-size: 1.45rem; }
+      .next-item .v.red { color: var(--red-ink); }
+      .next-item .v .multi { font-size: 0.82em; }
+      .table-panel { margin-top: 18px; }
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 18px;
+        margin: 0 0 12px;
+        font-size: 0.84rem;
+        color: var(--muted);
+      }
+      .legend span { display: inline-flex; align-items: center; gap: 6px; }
+      .legend i {
+        display: inline-block;
+        width: 18px; height: 18px;
+        border-radius: 5px;
+        border: 1px solid var(--line);
+        background: var(--panel-2);
+      }
+      .legend i.start { background: var(--start-bg); }
+      .legend i.match { background: var(--match-bg); }
+      .legend i.next { background: var(--next-bg); box-shadow: inset 0 0 0 2px var(--next-ring); }
+      .legend i.yellow { background: var(--yellow-cell); }
+      .legend i.uncertain { background: var(--panel-2); border: 2px dashed var(--next-ring); }
+      .table-scroll {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        min-width: 560px;
+        font-size: 1rem;
+      }
+      th, td {
+        border-bottom: 1px solid var(--line);
+        border-right: 1px solid var(--line);
+        padding: 7px 6px;
+        text-align: center;
+        white-space: nowrap;
+      }
+      th:last-child, td:last-child { border-right: none; }
+      thead th {
+        background: var(--accent-soft);
+        font-weight: 900;
+        position: sticky;
+        top: 0;
+      }
+      tbody th {
+        background: var(--panel-2);
+        color: var(--muted);
+        font-weight: 700;
+        width: 52px;
+      }
+      td { font-weight: 700; background: var(--panel); }
+      td.empty { color: var(--muted); font-weight: 400; background: var(--panel-2); }
+      td.yellow { background: var(--yellow-cell); color: var(--yellow-ink); }
+      td .red { color: var(--red-ink); }
+      td.preview { box-shadow: inset 0 0 0 2px var(--next-ring); }
+      td.match { background: var(--match-bg); }
+      td.match.yellow { background: var(--yellow-cell); box-shadow: inset 0 0 0 3px var(--accent); }
+      td.start {
+        background: var(--start-bg);
+        color: var(--accent-ink);
+        box-shadow: inset 0 0 0 3px var(--accent);
+      }
+      td.start .red { color: var(--accent-ink); }
+      td.next-cell { background: var(--next-bg); box-shadow: inset 0 0 0 3px var(--next-ring); }
+      td.next-cell.yellow { background: var(--yellow-cell); }
+      @media (max-width: 860px) {
+        .layout { grid-template-columns: 1fr; }
+        .input-panel { position: static; }
+        .wrap { padding: 14px 12px 36px; }
+        .panel { padding: 15px 14px; }
+        .pad button { min-height: 58px; font-size: 1.3rem; }
+      }
+      .history .num.special { background: var(--yellow-cell); color: var(--yellow-ink); }
+      .pad-special {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        margin-top: 8px;
+      }
+      .pad-special button {
+        min-height: 56px;
+        border: 2px solid var(--next-ring);
+        border-radius: 13px;
+        background: var(--yellow-cell);
+        color: var(--yellow-ink);
+        font-size: 1.05rem;
+        font-weight: 900;
+        line-height: 1.2;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .pad-special button span { display: block; font-size: 0.72rem; font-weight: 800; }
+      .pad-special button:active { transform: scale(0.96); }
+      .next-item.special { background: var(--yellow-cell); color: var(--yellow-ink); min-width: 92px; }
+      .next-item.special .p { color: var(--yellow-ink); opacity: 0.75; }
+      .next-item.special .v { font-size: 0.86rem; padding-top: 4px; }
+      .next-item.first.special .v { font-size: 1rem; }
+      .table-panel h3 { margin: 22px 0 4px; font-size: 1.02rem; }
+      .extra-grid {
+        display: grid;
+        grid-template-columns: repeat(10, 1fr);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        overflow: hidden;
+      }
+      .extra-cell {
+        background: var(--panel);
+        border-right: 1px solid var(--line);
+        border-bottom: 1px solid var(--line);
+        padding: 6px 2px 5px;
+        text-align: center;
+        font-weight: 800;
+        font-size: 1rem;
+        min-width: 0;
+      }
+      .extra-cell .no { display: block; font-size: 0.62rem; color: var(--muted); font-weight: 700; line-height: 1.25; }
+      .extra-cell .nm { display: block; font-size: 0.6rem; font-weight: 800; line-height: 1.25; white-space: nowrap; }
+      .extra-cell.special { background: var(--yellow-cell); color: var(--yellow-ink); }
+      .extra-cell.special .no { color: var(--yellow-ink); opacity: 0.7; }
+      .extra-cell.preview { box-shadow: inset 0 0 0 2px var(--next-ring); }
+      .extra-cell.match { background: var(--match-bg); }
+      .extra-cell.match.special { background: var(--yellow-cell); box-shadow: inset 0 0 0 3px var(--accent); }
+      .extra-cell.start { background: var(--start-bg); color: var(--accent-ink); box-shadow: inset 0 0 0 3px var(--accent); }
+      .extra-cell.start .no, .extra-cell.start.special .no { color: var(--accent-ink); opacity: 0.85; }
+      .extra-cell.next-cell { background: var(--next-bg); box-shadow: inset 0 0 0 3px var(--next-ring); }
+      .extra-cell.next-cell.special { background: var(--yellow-cell); }
+      .extra-cell.yellow { background: var(--yellow-cell); color: var(--yellow-ink); }
+      .extra-cell.yellow .no { color: var(--yellow-ink); opacity: 0.7; }
+      .extra-cell.match.yellow { background: var(--yellow-cell); box-shadow: inset 0 0 0 3px var(--accent); }
+      .extra-cell.next-cell.yellow { background: var(--yellow-cell); }
+      .extra-cell.start.yellow { background: var(--start-bg); color: var(--accent-ink); }
+      .extra-cell.start.yellow .no { color: var(--accent-ink); opacity: 0.85; }
+      .extra-cell.unknown { background: var(--panel-2); color: var(--muted); font-weight: 600; }
+      .extra-cell.unknown .nm { color: var(--muted); }
+      .extra-cell.candidate { box-shadow: inset 0 0 0 2px var(--next-ring); }
+      .extra-cell.uncertain { background: var(--panel-2); color: var(--muted); box-shadow: inset 0 0 0 2px var(--next-ring); }
+      .extra-cell.uncertain .nm { color: var(--next-ring); }
+      .next-item.uncertain { background: var(--panel); border: 2px dashed var(--next-ring); }
+      .next-item.unknown { background: var(--panel); border: 1px dashed var(--line); color: var(--muted); }
+      .next-item.unknown .v { font-size: 0.92rem; padding-top: 6px; }
+      .next-item.first.unknown .v { font-size: 1.05rem; }
+      @media (max-width: 860px) {
+        .extra-grid { grid-template-columns: repeat(5, 1fr); }
+        .extra-cell .nm { font-size: 0.52rem; letter-spacing: -0.02em; }
+      }
+      .history .num small { display: block; font-size: 0.62rem; font-weight: 700; line-height: 1.2; opacity: 0.85; }
+      .pad button .pn { display: block; font-size: 1.22rem; line-height: 1.15; }
+      .pad button .pc { display: block; font-size: 0.6rem; font-weight: 700; color: var(--muted); line-height: 1.2; white-space: nowrap; }
+      .pad button:active .pc { color: var(--accent-ink); }
+      .next-item .c { font-size: 0.62rem; font-weight: 700; color: var(--muted); line-height: 1.25; white-space: nowrap; }
+      .next-item.special .c { color: var(--yellow-ink); opacity: 0.8; }
+      .ref-panel { margin-top: 18px; }
+      .ref-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+      .ref-card { background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+      .ref-card h3 { margin: 0 0 6px; font-size: 1rem; }
+      .ref-card p { margin: 0; font-size: 0.88rem; line-height: 1.65; color: var(--muted); }
+      .ref-card strong { color: var(--ink); }
+      .source-line { margin: 14px 0 0; font-size: 0.88rem; color: var(--muted); }
+      .source-line a { color: var(--accent); font-weight: 700; }
+      details.card-list { margin-top: 16px; }
+      details.card-list summary { cursor: pointer; font-weight: 800; padding: 6px 0; }
+      .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 14px; margin-top: 8px; font-size: 0.86rem; }
+      .card-grid div { background: var(--panel-2); border: 1px solid var(--line); border-radius: 9px; padding: 6px 10px; line-height: 1.45; }
+      .card-grid .no { font-weight: 900; }
+      .card-grid .rar { font-weight: 800; color: var(--accent); font-size: 0.78rem; }
+      .card-grid .ch { color: var(--muted); }
+      .register-panel { margin-top: 18px; }
+      .register-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 16px; }
+      .register-grid label { display: block; font-size: 0.82rem; font-weight: 800; color: var(--muted); margin-bottom: 6px; }
+      .register-grid textarea {
+        width: 100%; min-height: 118px; resize: vertical;
+        border: 1px solid var(--line); border-radius: 12px;
+        background: var(--panel-2); color: var(--ink);
+        padding: 10px 12px; font: inherit; font-size: 1rem; line-height: 1.6;
+      }
+      .register-grid textarea::placeholder { color: var(--muted); }
+      .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+      .btn {
+        min-height: 48px; padding: 8px 16px; border-radius: 12px;
+        border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+        font-weight: 800; touch-action: manipulation;
+      }
+      .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+      .btn.danger { color: var(--danger); }
+      .btn:disabled { opacity: 0.4; cursor: default; }
+      .dropzone {
+        border: 2px dashed var(--line); border-radius: 12px; background: var(--panel-2);
+        padding: 14px; text-align: center; color: var(--muted); line-height: 1.6;
+        min-height: 118px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+      }
+      .dropzone.dragging { border-color: var(--accent); background: var(--accent-soft); color: var(--ink); }
+      .dropzone img { max-width: 100%; max-height: 260px; border-radius: 8px; display: block; }
+      .dropzone img[hidden] { display: none; }
+      .dropzone .fname { font-size: 0.8rem; word-break: break-all; }
+      .register-result { margin-top: 14px; }
+      .register-result:empty { display: none; }
+      .result-box {
+        border: 1px solid var(--line); border-left: 5px solid var(--accent);
+        border-radius: 12px; background: var(--panel-2); padding: 12px 14px; line-height: 1.65;
+      }
+      .result-box.warn { border-left-color: var(--next-ring); }
+      .result-box.error { border-left-color: var(--danger); }
+      .result-box strong { font-size: 1.02rem; }
+      .result-box ul { margin: 6px 0 0; padding-left: 1.2em; }
+      .result-box .choice-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+      .register-status { margin-top: 12px; color: var(--muted); font-size: 0.9rem; line-height: 1.65; }
+      .register-status strong { color: var(--ink); }
+      details.io-box { margin-top: 14px; }
+      details.io-box summary { cursor: pointer; font-weight: 800; padding: 6px 0; }
+      details.io-box textarea {
+        width: 100%; min-height: 90px; resize: vertical; margin-top: 8px;
+        border: 1px solid var(--line); border-radius: 12px;
+        background: var(--panel-2); color: var(--ink); padding: 10px 12px;
+        font: inherit; font-size: 0.82rem; line-height: 1.5;
+      }
+      @media (max-width: 860px) {
+        .register-grid { grid-template-columns: minmax(0, 1fr); }
+      }
+      .filter-panel { margin-bottom: 18px; }
+      .filter-row { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: end; }
+      .filter-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+      .filter-field > span, .filter-field > label { font-size: 0.82rem; font-weight: 800; color: var(--muted); }
+      .filter-field select, .filter-field input[type="text"], .seq-meta select, .register-selects select, .register-selects input[type="text"] {
+        min-height: 48px; border: 1px solid var(--line); border-radius: 12px;
+        background: var(--panel-2); color: var(--ink); padding: 8px 12px; font: inherit; max-width: 100%;
+      }
+      .segmented { display: flex; flex-wrap: wrap; gap: 6px; }
+      .segmented button {
+        min-height: 48px; padding: 8px 16px; border-radius: 999px;
+        border: 1px solid var(--line); background: var(--panel-2); color: var(--ink);
+        font-weight: 800; touch-action: manipulation;
+      }
+      .segmented button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+      .filter-count { margin: 12px 0 0; color: var(--muted); font-size: 0.92rem; line-height: 1.6; }
+      .filter-count strong { color: var(--ink); }
+      .add-series-row { display: flex; gap: 8px; flex-wrap: wrap; }
+      .add-series-row input { flex: 1 1 140px; min-width: 0; }
+      .seq-meta {
+        display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center;
+        margin: 6px 0 10px; font-size: 0.86rem; color: var(--muted);
+      }
+      .seq-meta .badge {
+        background: var(--accent-soft); color: var(--ink); font-weight: 800;
+        border-radius: 999px; padding: 3px 10px;
+      }
+      .seq-meta label { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
+      .seq-meta select { min-height: 40px; padding: 4px 8px; border-radius: 9px; }
+      .register-selects { display: flex; flex-wrap: wrap; gap: 12px 18px; margin-bottom: 14px; }
+      .register-selects .filter-field { flex: 1 1 180px; }
+      @media (prefers-reduced-motion: reduce) {
+        .pad button { transition: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <div class="flow" id="flow" aria-label="配列の流れ">
+        <span class="step">配列①</span>
+        <span class="step">配列②（u配列）</span>
+        <span class="step">配列③（v配列）</span>
+        <span class="step">配列④</span>
+        <span class="step">配列⑤（z配列）</span>
+        <span class="step">配列⑥</span>
+        <span class="step">追加配列4</span>
+        <span class="step">追加配列5</span>
+        <span class="note">配列①〜⑥は各々別々の100枚配列で、列同士はつながっていません。空欄は未判明としてNO.を保持し、検索では一致しません。「?」付きは不確かな値で、その値では検索に一致しますが表示で区別します。追加配列4・5は独立枠です（8本・全628位置、判明564・?21・未判明43）</span>
+      </div>
+
+      <section class="panel filter-panel" aria-labelledby="filter-heading">
+        <h2 id="filter-heading">弾・配列種別で絞り込む</h2>
+        <p class="sub">検索・候補・配列表・件数は、選んだ弾と種別（通常配列／ツアーズ配列）の中だけで表示します。既存の配列①〜⑥・追加配列4・5は弾「S2Ex」・通常配列として仮置きしてあり、各配列表の「弾・種別」から変更できます（変更はこのブラウザに保存され、JSONにも含まれます）。</p>
+        <div class="filter-row">
+          <div class="filter-field">
+            <label for="filter-series">弾</label>
+            <select id="filter-series" aria-label="弾を選択"></select>
+          </div>
+          <div class="filter-field">
+            <span id="filter-type-label">配列種別</span>
+            <div class="segmented" role="group" aria-labelledby="filter-type-label">
+              <button type="button" data-filter-type="all" aria-pressed="true">すべて</button>
+              <button type="button" data-filter-type="normal" aria-pressed="false">通常配列</button>
+              <button type="button" data-filter-type="tours" aria-pressed="false">ツアーズ配列</button>
+            </div>
+          </div>
+          <div class="filter-field">
+            <label for="new-series-input">新しい弾を追加</label>
+            <div class="add-series-row">
+              <input type="text" id="new-series-input" placeholder="例：S3Ex" autocomplete="off" maxlength="30" />
+              <button type="button" class="btn" id="add-series-btn">弾を追加</button>
+            </div>
+          </div>
+        </div>
+        <p class="filter-count" id="filter-count" aria-live="polite"></p>
+      </section>
+
+      <div class="layout">
+        <section class="panel input-panel" aria-labelledby="input-heading">
+          <h2 id="input-heading">出た数字を順に入力</h2>
+          <p class="sub">数字をタップするたびに、並びが一致する位置を検索します。入力を増やすほど候補が絞り込まれます。</p>
+
+          <div class="history-label">入力履歴</div>
+          <div class="history" id="history" aria-live="polite"></div>
+
+          <div class="text-row">
+            <input id="text-input" type="text" inputmode="numeric" autocomplete="off"
+              placeholder="テキスト入力も可（例：18 29 11／001 002 003 004 005 009 010 030）"
+              aria-label="数字をスペースやカンマ区切りで入力" />
+          </div>
+
+          <div class="pad" id="pad" role="group" aria-label="数字パッド"></div>
+          <div class="pad-special" role="group" aria-label="特殊トークン">
+            <button type="button" data-token="001">001<span>TSSR春香</span></button>
+            <button type="button" data-token="002">002<span>TSSR凛</span></button>
+            <button type="button" data-token="003">003<span>TSSR未来</span></button>
+            <button type="button" data-token="004">004<span>TSSR真乃</span></button>
+            <button type="button" data-token="005">005<span>TSSR手毬</span></button>
+            <button type="button" data-token="009">009<span>TSSR冬優子</span></button>
+            <button type="button" data-token="010">010<span>TSSR美希</span></button>
+            <button type="button" data-token="030">030<span>冬優子パラレル</span></button>
+          </div>
+
+          <div class="actions">
+            <button type="button" id="undo-btn">⌫ 1つ戻す</button>
+            <button type="button" id="clear-btn" class="clear">クリア</button>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="result-heading">
+          <h2 id="result-heading">候補と次の数字</h2>
+          <p class="sub">一致した位置と、その直後から続く10件を表示します。候補をタップすると配列表でその位置を強調します。</p>
+          <div class="status-line">
+            <span class="count" id="count"></span>
+            <span class="detail" id="detail"></span>
+          </div>
+          <div id="results" aria-live="polite"></div>
+        </section>
+      </div>
+
+      <section class="panel register-panel" aria-labelledby="register-heading">
+        <h2 id="register-heading">自動登録（画像・番号列を投げる）</h2>
+        <p class="sub">引いたカードの番号列を貼って「自動登録」を押すと、同じ弾・同じ配列種別（通常配列／ツアーズ配列）の既存配列とだけ照合します。完全に重なる並びは同じものとして扱い、既知の並びと重なって空欄へ延びる場合はその位置へ記録し、どこにも矛盾なくはまらなければ新しい追加配列として登録します。登録分はこのブラウザに保存され、検索・次の数字・配列表の強調にすぐ反映されます。</p>
+        <div class="register-selects">
+          <div class="filter-field">
+            <label for="register-series">登録する弾</label>
+            <select id="register-series" aria-label="登録する弾を選択"></select>
+          </div>
+          <div class="filter-field">
+            <label for="register-series-new">新しい弾名（入力すると優先）</label>
+            <input type="text" id="register-series-new" placeholder="例：S3Ex" autocomplete="off" maxlength="30" />
+          </div>
+          <div class="filter-field">
+            <label for="register-type">登録する配列種別</label>
+            <select id="register-type" aria-label="登録する配列種別を選択">
+              <option value="normal">通常配列</option>
+              <option value="tours">ツアーズ配列</option>
+            </select>
+          </div>
+        </div>
+        <div class="register-grid">
+          <div>
+            <label for="register-input">番号列（カンマ・空白・改行区切り。001・002・003・004・005・009・010・030も可。候補は 7/8、不確かな値は 14? の形）</label>
+            <textarea id="register-input" placeholder="例：21, 29, 17, 24, 11, 26, 16, 23, 25, 27, 7, 13, 20" autocomplete="off"></textarea>
+            <div class="btn-row">
+              <button type="button" class="btn primary" id="register-btn">自動登録する</button>
+              <button type="button" class="btn" id="register-undo-btn">直前の登録を取り消す</button>
+            </div>
+          </div>
+          <div>
+            <label for="register-image">画像（カード写真・表のスクリーンショット）</label>
+            <div class="dropzone" id="register-dropzone">
+              <span id="dropzone-text">ここに画像をドラッグ＆ドロップ、または貼り付け（Ctrl+V）できます</span>
+              <img id="register-preview" alt="登録する画像のプレビュー" hidden />
+              <span class="fname" id="register-fname"></span>
+              <input type="file" id="register-image" accept="image/*" aria-label="登録する画像ファイルを選ぶ" />
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn" id="ocr-btn" disabled>画像から番号を読み取る（OCR・実験的）</button>
+            </div>
+            <p class="sub" style="margin:8px 0 0">画像はプレビューで確認しながら、左の番号列と見比べて登録できます。OCRは表のスクリーンショットのような数字中心の画像向けで、カード写真のキャラ名からは番号を自動判定できません。読み取り結果は必ず確認・修正してから登録してください。</p>
+          </div>
+        </div>
+        <div class="register-result" id="register-result" aria-live="polite"></div>
+        <p class="register-status" id="register-status"></p>
+        <details class="io-box">
+          <summary>登録データの書き出し／読み込み（JSON）</summary>
+          <p class="sub" style="margin-top:6px">別の端末やGitHub Pages版へ移すときは、JSONを書き出して向こうで読み込んでください。読み込むと現在の登録データは置き換わります（直前の状態は「取り消す」で戻せます）。</p>
+          <textarea id="io-text" placeholder="書き出したJSONがここに入ります。読み込むときはJSONを貼り付けてください" autocomplete="off"></textarea>
+          <div class="btn-row">
+            <button type="button" class="btn" id="export-btn">JSONを書き出す</button>
+            <button type="button" class="btn" id="import-btn">貼り付けたJSONを読み込む</button>
+            <label class="btn" for="import-file" style="display:inline-flex;align-items:center">JSONファイルを選ぶ</label>
+            <input type="file" id="import-file" accept="application/json,.json" hidden />
+            <button type="button" class="btn danger" id="reset-btn">登録データをすべて消す</button>
+          </div>
+        </details>
+      </section>
+
+      <section class="panel table-panel" aria-labelledby="table-heading">
+        <h2 id="table-heading">配列表</h2>
+        <p class="sub">配列①〜⑥は各々別々の100枚配列です。表の空欄は「未判明」としてNO.を保持し、検索ではどの数字とも一致しません。更新版の表で②は全100位置、④はNO.67〜84、⑥はNO.51〜79などが埋まりました。判明分は①70・②100・③100・④85・⑤89・⑥92位置で、①には不確かな「?」が21位置あります（①〜⑥合計は判明536・?21・未判明43）。候補は①NO.61「27,28」と④NO.19「7,8」です。カード裏面写真の束1〜9（下から上）は配列②NO.1〜87に一致し、②の候補NO.10・35・42・47・56を20・002・29・28・18に解決しました。ただし束1先頭の18（②NO.1=19と矛盾）と束5のNO.48相当の18（②NO.48=19と矛盾）は採用せず、要確認として残しています。①NO.31=25・NO.32=030は、要確認として位置を明記します（更新版の表でもNO.31=25、黄色の030はNO.32で、既存と一致）。カード裏面の並び6・14・15・11・19・24・13は①NO.93〜99の「?」と完全に一致したため、その7位置は確定として統合し、追加配列にはしていません（次はNO.100=20?）。旧追加配列4は、表の⑥NO.65〜69（23・7・24・13・16）が先頭5件（19・22・17・8・26）と異なるため、⑥への統合を取り消して独立枠に戻しました（末尾10件は⑥NO.70〜79と一致）。追加配列4・5を含めると全8本・628位置、判明564・?21・未判明43です。</p>
+        <div class="legend">
+          <span><i class="start"></i>候補の開始位置</span>
+          <span><i class="match"></i>入力と一致した範囲</span>
+          <span><i class="next"></i>次に来る数字</span>
+          <span><i class="yellow"></i>黄色セル（特殊トークン）</span>
+          <span><i class="uncertain"></i>?付き（不確か・検索には一致）</span>
+        </div>
+        <div class="empty-state" id="table-empty" hidden></div>
+        <h3 id="h-s1">配列①（100位置・判明70・?21）</h3>
+        <p class="sub">NO.1〜62・92〜99が判明し、NO.63〜82とNO.100は「?」付きの不確かな値、NO.83〜91は未判明です。NO.12=004（櫻木真乃）、NO.31=25、NO.32=030（冬優子パラレル・要確認として位置を明記）、NO.61は候補「27,28」、NO.62=001（天海春香）、NO.92=003（春日未来）。NO.63〜70は14?・15?・13?・16?・11?・12?・29?・24?、NO.71〜82は22?・17?・20?・19?・18?・23?・27?・8?・28?・25?・7?・26?です。NO.93〜99はカード裏面写真の6・14・15・11・19・24・13で確定し、NO.100=20?が残ります。「?」はその値で検索に一致します。</p>
+        <div class="extra-grid" id="grid-s1" aria-label="配列①の表"></div>
+        <h3 id="h-s2">配列②（u配列・100位置・判明100）</h3>
+        <p class="sub">NO.1〜100すべて判明しました。カード裏面写真の束1〜9（下から上：束1=NO.1〜10、束2=NO.11〜20、束3=NO.21〜30、束4=NO.31〜40、束5=NO.41〜50、束6=NO.51〜60、束7=NO.61〜70、束8=NO.71〜80、束9=NO.81〜87）がこの配列に一致し、表の候補はNO.10=20・NO.35=002（渋谷凛）・NO.42=29・NO.47=28・NO.56=18に解決しました。矛盾したのは束1先頭の18（NO.1=19）と束5のNO.48相当の18（NO.48=19）の2か所で、どちらも採用せず要確認としています。更新版の表でNO.36〜68・70が埋まり、NO.70=24・NO.71〜79は15・11・20・27・23・21・19・17・14、NO.80=25と位置が修正されました（従来は24をNO.71としていました）。NO.11=001（天海春香）、NO.69=010（星井美希）、NO.87=030（冬優子パラレル）、NO.88〜100は21・29・17・24・11・26・16・23・25・27・20・13・7です。追加配列5はNO.88〜100と先頭10件一致、末尾3件は逆順で不一致のため独立枠のままです。</p>
+        <div class="extra-grid" id="grid-s2" aria-label="配列②（u配列）の表"></div>
+        <h3 id="h-s3">配列③（v配列・100位置・判明100）</h3>
+        <p class="sub">NO.1〜100すべて判明。NO.15=005（月村手毬）、NO.47=004（櫻木真乃）、NO.73=002（渋谷凛）、NO.96=009（黛冬優子）、NO.97=24（菊地真）、NO.98=26（最上静香）、NO.99=13（黛冬優子）、NO.100=28（小宮果穂）。末尾4件はカード90枚の写真（NO.11〜100）で確認しました。表の候補「7,8,22,24」（NO.14）と「18,19,21」（NO.72）は、既存のv転記で24と18に解決済みです。</p>
+        <div class="extra-grid" id="grid-s3" aria-label="配列③（v配列）の表"></div>
+        <h3 id="h-s4">配列④（100位置・判明85）</h3>
+        <p class="sub">NO.1〜85が判明し、NO.86〜100は未判明です。更新版の表でNO.67〜84（25・27・17・29・24・6・8・21・13・7・28・23・18・11・26・25・12・15）が埋まりました。NO.19は候補「7,8」、NO.20=010（星井美希）、NO.52=001（天海春香）、NO.66=009（黛冬優子）、NO.85=004（櫻木真乃）。</p>
+        <div class="extra-grid" id="grid-s4" aria-label="配列④の表"></div>
+        <h3 id="h-s5">配列⑤（z配列・100位置・判明89）</h3>
+        <p class="sub">NO.1〜89が判明し、90〜100は未判明。NO.27=003（春日未来）、NO.39=005（月村手毬）、NO.59=030（冬優子パラレル）、NO.89=010（星井美希）。表の候補「15,19,20」（NO.26）と「001,003」（NO.27）は、既存のz転記で20と003に解決済みです。</p>
+        <div class="extra-grid" id="grid-s5" aria-label="配列⑤（z配列）の表"></div>
+        <h3 id="h-s6">配列⑥（100位置・判明92）</h3>
+        <p class="sub">NO.1〜79・88〜100が判明し、NO.80〜87は未判明です。更新版の表でNO.51〜79が埋まり、NO.46〜51は28・19・6・7・25・18に修正されました（従来は19・28・6・7・18でNO.51は空欄）。NO.65〜69は23・7・24・13・16で、旧追加配列4の先頭5件とは異なるため、追加配列4は独立枠に戻しました。NO.22は表では黄色9ですが、カード写真で030（冬優子パラレル）と確認済みのため030を維持しています。NO.42=003（春日未来）、NO.79=002（渋谷凛）、NO.98=005（月村手毬）。表の候補「18,19」（NO.6）と「27,28,29」（NO.21）は既存転記で19と27に解決済みです。</p>
+        <div class="extra-grid" id="grid-s6" aria-label="配列⑥の表"></div>
+        <h3 id="h-extra4">追加配列4（15位置・判明15）</h3>
+        <p class="sub">並びは19・22・17・8・26・27・15・11・28・6・26・19・12・14・002（渋谷凛）です。末尾10件は配列⑥NO.70〜79と一致しますが、先頭5件は表の⑥NO.65〜69（23・7・24・13・16）と異なり、⑥NO.60〜64とは一致するものの連続した区間にはならないため、⑥へは統合せず独立枠として記録し直しました。</p>
+        <div class="extra-grid" id="grid-extra4" aria-label="追加配列4の表"></div>
+        <h3 id="h-extra5">追加配列5（13位置・判明13）</h3>
+        <p class="sub">配列の末尾まで引いた断片です。並びは21・29・17・24・11・26・16・23・25・27・7・13・20で、②NO.88〜100と先頭10件一致、末尾3件は逆順で不一致です。完全な被りではないため、②へは統合せず独立枠として元の並びで記録しています。</p>
+        <div class="extra-grid" id="grid-extra5" aria-label="追加配列5の表"></div>
+        <div id="user-extra-container"></div>
+      </section>
+
+      <section class="panel ref-panel" aria-labelledby="ref-heading">
+        <h2 id="ref-heading">参考情報（S2Ex 配列の既知情報）</h2>
+        <p class="sub">NO.1〜100×配列①〜⑥の更新版の表と、既存の写真・テキスト転記を統合した判明状況です。追加配列4・5は独立枠として含み、全8本・628位置（判明564・?21・未判明43）です。「?」は不確かな値で検索には一致し、未判明の位置は一致しません。</p>
+        <div class="ref-grid">
+          <div class="ref-card">
+            <h3>配列①（判明70・?21/100）</h3>
+            <p><strong>NO.12 = 004</strong> 櫻木真乃／<strong>NO.32 = 030</strong> 黛冬優子（パラレル）<br>
+            <strong>NO.61 = 候補「27,28」</strong>／<strong>NO.62 = 001</strong> 天海春香<br>
+            <strong>NO.92 = 003</strong> 春日未来／<strong>NO.93〜99 = 6・14・15・11・19・24・13</strong>（カード裏面写真で確定）<br>
+            NO.63〜82・100は「?」付きの不確かな値、NO.83〜91は未判明です。</p>
+          </div>
+          <div class="ref-card">
+            <h3>配列②（u配列・判明100/100）</h3>
+            <p><strong>u01 = 019</strong> 本田未央（束1先頭の18とは矛盾・要確認）<br>
+            <strong>u11 = 001</strong> 天海春香／<strong>NO.35 = 002</strong> 渋谷凛（束4で解決）<br>
+            <strong>NO.10 = 20・NO.42 = 29・NO.47 = 28・NO.56 = 18</strong>（束1・5・6で候補を解決）<br>
+            <strong>NO.69 = 010</strong> 星井美希／<strong>NO.87 = 030</strong> 黛冬優子（パラレル）<br>
+            NO.1〜100すべて判明。追加配列5はNO.88〜100と先頭10件一致、末尾3件は逆順で不一致のため未統合です。</p>
+          </div>
+          <div class="ref-card">
+            <h3>配列③（v配列・判明100/100）</h3>
+            <p><strong>v01 = 016</strong> 本田未央／<strong>v15 = 005</strong> 月村手毬<br>
+            <strong>v47 = 004</strong> 櫻木真乃／<strong>v73 = 002</strong> 渋谷凛<br>
+            <strong>v96 = 009</strong> 黛冬優子／<strong>v97 = 24</strong> 菊地真<br>
+            <strong>v98 = 26</strong> 最上静香／<strong>v99 = 13</strong> 黛冬優子／<strong>v100 = 28</strong> 小宮果穂<br>
+            NO.1〜100すべて判明しています。</p>
+          </div>
+          <div class="ref-card">
+            <h3>配列④（判明85/100）</h3>
+            <p><strong>NO.19 = 候補「7,8」</strong>／<strong>NO.20 = 010</strong> 星井美希<br>
+            <strong>NO.52 = 001</strong> 天海春香／<strong>NO.66 = 009</strong> 黛冬優子<br>
+            <strong>NO.85 = 004</strong> 櫻木真乃<br>
+            NO.1〜85が判明し、NO.86〜100は未判明です。</p>
+          </div>
+          <div class="ref-card">
+            <h3>配列⑤（z配列・判明89/100）</h3>
+            <p><strong>z01 = 029</strong> 紫雲清夏／<strong>z27 = 003</strong> 春日未来<br>
+            <strong>z39 = 005</strong> 月村手毬／<strong>z59 = 030</strong> 黛冬優子（パラレル）<br>
+            <strong>z89 = 010</strong> 星井美希<br>
+            NO.90〜100は未判明です。</p>
+          </div>
+          <div class="ref-card">
+            <h3>配列⑥（判明92/100）</h3>
+            <p><strong>NO.22 = 030</strong> 黛冬優子（パラレル・写真確認済み）<br>
+            <strong>NO.42 = 003</strong> 春日未来／<strong>NO.79 = 002</strong> 渋谷凛<br>
+            <strong>NO.98 = 005</strong> 月村手毬<br>
+            NO.1〜79・88〜100が判明し、NO.80〜87は未判明です。追加配列4はNO.65〜69が表と異なるため独立枠に戻しました。</p>
+          </div>
+          <div class="ref-card">
+            <h3>追加配列4（判明15/15・独立枠）</h3>
+            <p><strong>19・22・17・8・26・27・15・11・28・6・26・19・12・14・002</strong><br>
+            末尾10件は⑥NO.70〜79と一致しますが、先頭5件は表の⑥NO.65〜69と異なるため、同じものとして統合せず独立枠で記録し直しました。</p>
+          </div>
+          <div class="ref-card">
+            <h3>追加配列5（判明13/13・独立枠）</h3>
+            <p><strong>21・29・17・24・11・26・16・23・25・27・7・13・20</strong><br>
+            配列の末尾まで引いた断片。②NO.88〜100と先頭10件一致、末尾3件は逆順で不一致のため、同じものとして統合せず独立枠で記録しています。</p>
+          </div>
+        </div>
+        <details class="card-list">
+          <summary>カードリスト（01〜30）</summary>
+          <div class="card-grid" id="card-grid"></div>
+        </details>
+        <p class="source-line">出典：<a href="https://note.com/torobeat/n/n91103fff454b" target="_blank" rel="noopener">【ツアマス】S2Ex 配列一覧｜torobeat（note）</a>／<a href="https://x.com/HsV7F1Nv2Y6275/status/2135225270026305985/photo/1" target="_blank" rel="noopener">v配列の写真（X）</a></p>
+        <p class="source-line">出るカード一覧：<a href="https://bandainamco-am.co.jp/am/vg/idolmaster-tours/cardlist/?page=1&amp;series=series-s2&amp;rarity=rarity-7%2Crarity-8%2Crarity-5" target="_blank" rel="noopener">公式カードリスト（アイドルマスター ツアーズ）</a></p>
+      </section>
+    </main>
+
+    <script>
+      // 配列データ：更新版の表（NO.1〜100×配列①〜⑥）を転記し、既存の写真・テキスト転記と統合。
+      // 空欄は null（未判明）としてNO.を保持し、検索ではどの数字とも一致しない。
+      // 文字列は特殊トークン（通常の数字とは別物）、{candidates:[...]} は候補集合
+      // （どれか1つに一致すればマッチ）、{v:n, uncertain:true} は「n?」の不確かな値
+      // （その値で検索に一致するが、表示では「?」付きで区別する）。
+      // 候補：①NO.61「27,28」、④NO.19「7,8」。
+      // カード裏面写真の束1〜9（下から上）は配列②NO.1〜87に一致し、表の候補
+      // ②NO.10「19,20」→20、NO.35「002,005」→002、NO.42「28,29」→29、
+      // NO.47「28,29」→28、NO.56「18,20」→18に解決した。
+      // ただし束1先頭の18（②NO.1=19と矛盾）と束5のNO.48相当の18（②NO.48=19と矛盾）は
+      // 矛盾する配置として採用せず、要確認として注記のみ残す。
+      // 解決済み候補：③NO.14「7,8,22,24」→24、③NO.72「18,19,21」→18、
+      // ⑤NO.26「15,19,20」→20、⑤NO.27「001,003」→003、⑥NO.6「18,19」→19、⑥NO.21「27,28,29」→27。
+      // ①NO.31=25・NO.32=030は表でも既存と一致。⑥NO.22は表では黄色9だが、カード写真で030確認済みのため030を維持。
+      // ③NO.97〜100は表では空欄だが、カード90枚写真で24・26・13・28と確認済みのため維持。
+      // カード裏面写真の並び6・14・15・11・19・24・13は①NO.93〜99の「?」と完全一致したため、
+      // その7位置は確定として統合し、追加配列にはしない（NO.100=20?は不確かなまま）。
+      // 旧x配列は②NO.12〜35と一致するため②へ統合済み。②NO.70=24・NO.80=25は更新版の表で位置修正。
+      // 追加配列4（19,22,17,8,26,27,15,11,28,6,26,19,12,14,002）は末尾10件が⑥NO.70〜79と一致するが、
+      // 先頭5件が表の⑥NO.65〜69（23,7,24,13,16）と異なるため、⑥への統合を取り消して独立枠に戻した。
+      // 追加配列5（末尾まで引いた13枚: 21,29,17,24,11,26,16,23,25,27,7,13,20）は
+      // ②NO.88〜100（21,29,17,24,11,26,16,23,25,27,20,13,7）と先頭10件一致・末尾3件は逆順で不一致のため独立枠。
+      var SPECIAL_NAMES = {
+        "001": "TSSR春香", "002": "TSSR凛", "003": "TSSR未来", "004": "TSSR真乃",
+        "005": "TSSR手毬", "009": "TSSR冬優子", "010": "TSSR美希", "030": "冬優子パラレル"
+      };
+      function make100(parts) {
+        var cells = [];
+        for (var i = 0; i < 100; i++) cells.push(null);
+        parts.forEach(function (part) {
+          part[1].forEach(function (cell, j) { cells[part[0] - 1 + j] = cell; });
+        });
+        return cells;
+      }
+      function U(v) { return { v: v, uncertain: true }; }
+      // 配列①：NO.1〜62・92〜99判明（93〜99はカード裏面写真で確定）、63〜82・100は?、83〜91未判明
+      var S1_CELLS = make100([
+        [1, [
+          18, 29, 11, 14, 20, 23, 24, 27, 6, 7,
+          26, "004", 21, 17, 8, 16, 11, 25, 22, 13,
+          19, 18, 6, 28, 27, 12, 29, 15, 11, 8,
+          25, "030", 20, 13, 24, 26, 17, 22, 16, 23,
+          25, 28, 15, 12, 21, 6, 14, 7, 17, 19,
+          29, 13, 18, 27, 23, 16, 21, 12, 15, 14,
+          {candidates:[27,28]}, "001", U(14), U(15), U(13), U(16), U(11), U(12), U(29), U(24),
+          U(22), U(17), U(20), U(19), U(18), U(23), U(27), U(8), U(28), U(25),
+          U(7), U(26)
+        ]],
+        [92, ["003", 6, 14, 15, 11, 19, 24, 13, U(20)]]
+      ]);
+      // 配列②（u配列）：NO.1〜100すべて判明（束1〜9でNO.10・35・42・47・56の候補を解決）
+      var S2_CELLS = make100([
+        [1, [
+          19, 7, 23, 29, 21, 17, 24, 27, 12, 20,
+          "001", 18, 26, 6, 25, 20, 13, 28, 14, 11,
+          15, 22, 12, 16, 7, 6, 8, 18, 13, 24,
+          26, 11, 15, 22, "002", 16, 23, 25, 8, 17,
+          14, 29, 6, 21, 20, 13, 28, 19, 12, 22,
+          27, 23, 16, 7, 17, 18, 8, 15, 11, 29,
+          6, 14, 26, 12, 19, 28, 13, 21, "010", 24,
+          15, 11, 20, 27, 23, 21, 19, 17, 14, 25,
+          6, 28, 8, 12, 18, 22, "030", 21, 29, 17,
+          24, 11, 26, 16, 23, 25, 27, 20, 13, 7
+        ]]
+      ]);
+      // 配列③（v配列）：NO.1〜100すべて判明（97〜100はカード90枚写真で確認）
+      var S3_CELLS = make100([
+        [1, [
+          16, 21, 23, 22, 20, 12, 24, 26, 13, 28,
+          27, 11, 15, 24, "005", 18, 25, 17, 19, 7,
+          6, 8, 12, 16, 29, 13, 22, 27, 11, 14,
+          24, 17, 21, 18, 23, 29, 8, 6, 20, 28,
+          13, 25, 19, 12, 15, 7, "004", 26, 14, 6,
+          8, 16, 17, 28, 19, 11, 25, 29, 23, 21,
+          18, 13, 14, 26, 17, 22, 27, 12, 20, 15,
+          11, 18, "002", 7, 6, 19, 27, 23, 24, 18,
+          13, 28, 21, 11, 15, 20, 12, 14, 25, 6,
+          24, 26, 23, 8, 29, "009", 24, 26, 13, 28
+        ]]
+      ]);
+      // 配列④：NO.1〜85判明（NO.19は候補7,8、NO.85=004）、86〜100未判明
+      var S4_CELLS = make100([
+        [1, [
+          8, 6, 7, 29, 17, 19, 14, 12, 18, 25,
+          22, 23, 16, 26, 11, 15, 21, 12, {candidates:[7,8]}, "010",
+          28, 27, 6, 20, 11, 14, 8, 13, 22, 18,
+          17, 21, 24, 12, 15, 19, 7, 23, 20, 25,
+          13, 16, 28, 6, 24, 29, 26, 23, 27, 8,
+          22, "001", 15, 11, 14, 16, 17, 26, 29, 13,
+          19, 7, 23, 20, 18, "009", 25, 27, 17, 29,
+          24, 6, 8, 21, 13, 7, 28, 23, 18, 11,
+          26, 25, 12, 15, "004"
+        ]]
+      ]);
+      // 配列⑤（z配列）：NO.1〜89。90〜100未判明
+      var S5_CELLS = make100([
+        [1, [
+          29, 12, 18, 27, 6, 20, 28, 11, 22, 13,
+          21, 16, 17, 14, 19, 23, 7, 24, 15, 12,
+          25, 13, 26, 28, 11, 20, "003", 8, 29, 17,
+          27, 22, 23, 26, 20, 6, 19, 14, "005", 24,
+          15, 12, 21, 8, 13, 7, 18, 23, 25, 16,
+          17, 20, 22, 6, 21, 24, 11, 29, "030", 18,
+          7, 23, 26, 16, 6, 27, 7, 17, 14, 12,
+          28, 15, 11, 25, 19, 13, 26, 20, 17, 18,
+          29, 23, 8, 7, 15, 11, 19, 29, "010"
+        ]]
+      ]);
+      // 配列⑥：NO.1〜79・88〜100判明、80〜87未判明（NO.79=002）
+      var S6_CELLS = make100([
+        [1, [
+          25, 17, 26, 20, 6, 19, 27, 13, 8, 12,
+          29, 21, 23, 28, 14, 11, 16, 7, 13, 8,
+          27, "030", 18, 24, 12, 15, 22, 11, 14, 27,
+          17, 25, 26, 23, 24, 16, 6, 29, 16, 13,
+          20, "003", 21, 22, 23, 28, 19, 6, 7, 25,
+          18, 17, 20, 14, 11, 15, 21, 29, 12, 19,
+          22, 17, 8, 26, 23, 7, 24, 13, 16, 27,
+          15, 11, 28, 6, 26, 19, 12, 14, "002"
+        ]],
+        [88, [
+          24, 8, 12, 25, 28, 6, 16, 27, 17, 24,
+          "005", 15, 20
+        ]]
+      ]);
+      // 追加配列4：末尾10件は⑥NO.70〜79と一致するが先頭5件が表の⑥NO.65〜69と異なるため独立枠
+      var EXTRA4_CELLS = [19, 22, 17, 8, 26, 27, 15, 11, 28, 6, 26, 19, 12, 14, "002"];
+      // 追加配列5：配列の末尾まで引いた13枚。②NO.88〜100とは末尾3件が逆順で不一致のため独立枠
+      var EXTRA5_CELLS = [21, 29, 17, 24, 11, 26, 16, 23, 25, 27, 7, 13, 20];
+      var SEQ_DEFS = [
+        { id: "s1", series: "S2Ex", arrayType: "normal", label: "配列①", short: "①", cells: S1_CELLS },
+        { id: "s2", series: "S2Ex", arrayType: "normal", label: "配列②（u配列）", short: "②", cells: S2_CELLS },
+        { id: "s3", series: "S2Ex", arrayType: "normal", label: "配列③（v配列）", short: "③", cells: S3_CELLS },
+        { id: "s4", series: "S2Ex", arrayType: "normal", label: "配列④", short: "④", cells: S4_CELLS },
+        { id: "s5", series: "S2Ex", arrayType: "normal", label: "配列⑤（z配列）", short: "⑤", cells: S5_CELLS },
+        { id: "s6", series: "S2Ex", arrayType: "normal", label: "配列⑥", short: "⑥", cells: S6_CELLS },
+        { id: "extra4", series: "S2Ex", arrayType: "normal", label: "追加配列4", short: "追4", cells: EXTRA4_CELLS },
+        { id: "extra5", series: "S2Ex", arrayType: "normal", label: "追加配列5", short: "追5", cells: EXTRA5_CELLS }
+      ];
+      function normalizeCells(cells) {
+        return cells.map(function (cell, ri) {
+          if (cell === null) {
+            return { values: [], unknown: true, yellow: false, red: false, no: ri + 1 };
+          }
+          if (typeof cell === "number") {
+            return { values: [cell], yellow: false, red: false, no: ri + 1 };
+          }
+          if (typeof cell === "string") {
+            return {
+              values: [cell], special: cell, name: SPECIAL_NAMES[cell] || cell,
+              yellow: true, red: false, no: ri + 1
+            };
+          }
+          if (cell && typeof cell === "object" && "v" in cell) {
+            return {
+              values: [cell.v], uncertain: !!cell.uncertain,
+              yellow: !!cell.yellow, red: !!cell.red, no: ri + 1
+            };
+          }
+          if (cell.candidates) {
+            var hasSpecial = cell.candidates.some(function (v) { return typeof v === "string"; });
+            return {
+              values: cell.candidates.slice(), candidate: true,
+              yellow: hasSpecial, red: false, no: ri + 1
+            };
+          }
+          return { values: [cell.v], yellow: !!cell.yellow, red: !!cell.red, no: ri + 1 };
+        });
+      }
+      // ---- 自動登録データ（localStorageに保存）----
+      // modified: 既存配列へ記録した後のセル全体 {配列id: cells}
+      // extras: 新しく登録した追加配列 [{id, label, cells}]
+      // undoStack: 登録前のスナップショット（直前の登録の取り消し用）
+      var STORAGE_KEY = "hairetsu-auto-register-v1";
+      function emptyState() {
+        return {
+          version: 2, modified: {}, extras: [], undoStack: [], nextExtraNum: 6,
+          meta: {}, customSeries: [], filter: { series: "all", arrayType: "all" }
+        };
+      }
+      function validArrayType(t) { return t === "tours" ? "tours" : "normal"; }
+      function sanitizeMeta(raw) {
+        var out = {};
+        if (!raw || typeof raw !== "object") return out;
+        Object.keys(raw).forEach(function (id) {
+          var m = raw[id];
+          if (!m || typeof m !== "object") return;
+          var series = String(m.series || "S2Ex").trim().slice(0, 30) || "S2Ex";
+          out[id] = { series: series, arrayType: validArrayType(m.arrayType) };
+        });
+        return out;
+      }
+      function sanitizeSeriesList(raw) {
+        var out = [];
+        if (!Array.isArray(raw)) return out;
+        raw.forEach(function (v) {
+          var name = String(v || "").trim().slice(0, 30);
+          if (name && out.indexOf(name) === -1) out.push(name);
+        });
+        return out;
+      }
+      function loadState() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return emptyState();
+          var parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== "object") return emptyState();
+          var st = emptyState();
+          if (parsed.modified && typeof parsed.modified === "object") st.modified = parsed.modified;
+          if (Array.isArray(parsed.extras)) {
+            st.extras = parsed.extras.map(function (ex) {
+              ex = ex && typeof ex === "object" ? ex : {};
+              return {
+                id: ex.id, label: ex.label, cells: ex.cells,
+                series: String(ex.series || "S2Ex").trim().slice(0, 30) || "S2Ex",
+                arrayType: validArrayType(ex.arrayType)
+              };
+            });
+          }
+          st.meta = sanitizeMeta(parsed.meta);
+          st.customSeries = sanitizeSeriesList(parsed.customSeries);
+          if (parsed.filter && typeof parsed.filter === "object") {
+            st.filter = {
+              series: String(parsed.filter.series || "all").trim().slice(0, 30) || "all",
+              arrayType: ["all", "normal", "tours"].indexOf(parsed.filter.arrayType) !== -1 ? parsed.filter.arrayType : "all"
+            };
+          }
+          if (Array.isArray(parsed.undoStack)) st.undoStack = parsed.undoStack;
+          if (typeof parsed.nextExtraNum === "number" && parsed.nextExtraNum >= 6) st.nextExtraNum = parsed.nextExtraNum;
+          return st;
+        } catch (e) { return emptyState(); }
+      }
+      var regState = loadState();
+      function saveState() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(regState)); } catch (e) { /* 保存できない環境ではその場限り */ }
+      }
+      function snapshot(label) {
+        regState.undoStack.push({
+          label: label,
+          modified: JSON.parse(JSON.stringify(regState.modified)),
+          extras: JSON.parse(JSON.stringify(regState.extras)),
+          meta: JSON.parse(JSON.stringify(regState.meta || {})),
+          customSeries: JSON.parse(JSON.stringify(regState.customSeries || [])),
+          nextExtraNum: regState.nextExtraNum
+        });
+        if (regState.undoStack.length > 30) regState.undoStack.shift();
+      }
+      function cellsOf(def) {
+        var cells = regState.modified[def.id] || def.cells;
+        return JSON.parse(JSON.stringify(cells));
+      }
+      // 検索対象は①〜⑥＋追加配列4・5＋登録した追加配列。各々末尾→先頭の循環として扱うが、
+      // 未判明セルはどの入力とも一致しないため、未判明を跨ぐ並びは候補にならない
+      var SEQUENCES = [];
+      function buildSequences() {
+        var defs = SEQ_DEFS.map(function (d) {
+          var meta = (regState.meta && regState.meta[d.id]) || {};
+          return {
+            id: d.id, label: d.label, short: d.short, cells: cellsOf(d), base: true,
+            series: meta.series || d.series || "S2Ex",
+            arrayType: validArrayType(meta.arrayType || d.arrayType)
+          };
+        });
+        regState.extras.forEach(function (ex) {
+          defs.push({
+            id: ex.id, label: ex.label, short: ex.label.replace("追加配列", "追"),
+            cells: JSON.parse(JSON.stringify(ex.cells)), base: false,
+            series: ex.series || "S2Ex", arrayType: validArrayType(ex.arrayType)
+          });
+        });
+        SEQUENCES = defs.map(function (d) {
+          var flow = normalizeCells(d.cells);
+          return {
+            id: d.id, label: d.label, short: d.short, cells: d.cells, base: d.base,
+            series: d.series, arrayType: d.arrayType,
+            flow: flow, total: flow.length, cellEls: []
+          };
+        });
+      }
+      buildSequences();
+      var NEXT_COUNT = 10;
+      var SPECIAL_LABELS = { "001": "001 春香", "002": "002 凛", "003": "003 未来", "004": "004 真乃", "005": "005 手毬", "009": "009 冬優子", "010": "010 美希", "030": "030 冬優子" };
+      // カードリスト（番号 → [レアリティ, カード名, キャラ]）出典: note「S2Ex 配列一覧」
+      var CARD_INFO = {
+        1:["TSSR","ミッドナイトウィッチ","天海春香"], 2:["TSSR","ミッドナイトウィッチ","渋谷凛"],
+        3:["TSSR","ミッドナイトウィッチ","春日未来"], 4:["TSSR","ミッドナイトウィッチ","櫻木真乃"],
+        5:["TSSR","ミッドナイトウィッチ","月村手毬"], 6:["TSR","ゴシックリボン","黛冬優子"],
+        7:["TR","ゴーストペイント(紫)","山下次郎"], 8:["TR","悪魔のアンクル(赤)","舞田類"],
+        9:["TSSR","Emerald Soar","黛冬優子"], 10:["TSSR","I'll make the world mine","星井美希"],
+        11:["TSR","きらめき♡しゅーとっ","神崎蘭子"], 12:["TSR","凄腕の盗賊…だぞ","真壁瑞希"],
+        13:["TSR","キュート♡ドラゴンガール","黛冬優子"], 14:["TR","Master Strategist","硲道夫"],
+        15:["TR","ライブサポート","黛冬優子"], 16:["TR","衣装あわせ","本田未央"],
+        17:["TSR","ふゆと内緒話、しよ？","黛冬優子"], 18:["TR","ネオンスター(緑)","水瀬伊織"],
+        19:["TR","スプラッシュインク(緑)","本田未央"], 20:["TR","ホラーフレーム","藤田ことね"],
+        21:["TR","ハートフォー・ユー","島村卯月"], 22:["TR","君に感謝を","桜庭薫"],
+        23:["TSR","演出セット:ver.Fuyuko","黛冬優子"], 24:["TR","う゛ぁんぱいあ ふぇざーず","菊地真"],
+        25:["TR","はなのかんむり(あお)","島村卯月"], 26:["TR","ますかれーどますく(くろ)","最上静香"],
+        27:["TR","ねこみみ(しろ)","天道輝"], 28:["TR","ねこしっぽ(しろ)","小宮果穂"],
+        29:["TR","だーくふぃるたー","紫雲清夏"], 30:["TSSR","エターナルブライト(パラ)","黛冬優子"]
+      };
+      var SPECIAL_CARD = { "001": 1, "002": 2, "003": 3, "004": 4, "005": 5, "009": 9, "010": 10, "030": 30 };
+      function cardOf(token) {
+        var n = SPECIAL_CARD[token] || token;
+        return CARD_INFO[n] || null;
+      }
+      function cardChara(token) { var c = cardOf(token); return c ? c[2] : ""; }
+      function cardFull(token) {
+        var c = cardOf(token);
+        return c ? c[0] + " " + c[1] + "（" + c[2] + "）" : "";
+      }
+
+      var input = [];        // 入力された数字の並び
+      var selected = null;   // 選択中の候補キー（"main:12" など）。null = 未選択
+
+      var historyEl = document.getElementById("history");
+      var textInput = document.getElementById("text-input");
+      var padEl = document.getElementById("pad");
+      var undoBtn = document.getElementById("undo-btn");
+      var clearBtn = document.getElementById("clear-btn");
+      var countEl = document.getElementById("count");
+      var detailEl = document.getElementById("detail");
+      var resultsEl = document.getElementById("results");
+      var filterSeriesEl = document.getElementById("filter-series");
+      var filterCountEl = document.getElementById("filter-count");
+      var newSeriesInput = document.getElementById("new-series-input");
+      var registerSeriesEl = document.getElementById("register-series");
+      var registerSeriesNewEl = document.getElementById("register-series-new");
+      var registerTypeEl = document.getElementById("register-type");
+
+      function typeLabel(t) { return t === "tours" ? "ツアーズ配列" : "通常配列"; }
+      function allSeries() {
+        var out = [];
+        SEQUENCES.forEach(function (seq) { if (out.indexOf(seq.series) === -1) out.push(seq.series); });
+        (regState.customSeries || []).forEach(function (name) { if (out.indexOf(name) === -1) out.push(name); });
+        return out;
+      }
+      function isVisible(seq) {
+        var f = regState.filter || { series: "all", arrayType: "all" };
+        return (f.series === "all" || seq.series === f.series) &&
+               (f.arrayType === "all" || seq.arrayType === f.arrayType);
+      }
+      function visibleSequences() { return SEQUENCES.filter(isVisible); }
+      function filterLabel() {
+        var f = regState.filter || { series: "all", arrayType: "all" };
+        return (f.series === "all" ? "すべての弾" : "弾「" + f.series + "」") + "／" +
+               (f.arrayType === "all" ? "通常・ツアーズ両方" : typeLabel(f.arrayType));
+      }
+
+      function posLabel(seq, idx) {
+        var p = seq.flow[((idx % seq.total) + seq.total) % seq.total];
+        return "【" + seq.series + "・" + typeLabel(seq.arrayType) + "】" + seq.label + " NO." + p.no;
+      }
+      function valueText(cell) {
+        if (cell.unknown) return "未判明";
+        if (cell.uncertain) return cell.values[0] + "?（不確か）";
+        if (cell.special) return cell.special + " (" + cell.name + ")";
+        if (cell.candidate) {
+          return cell.values.map(function (v) {
+            return SPECIAL_NAMES[v] ? v + " (" + SPECIAL_NAMES[v] + ")" : String(v);
+          }).join(" / ");
+        }
+        return cell.values.join(",");
+      }
+      function tokenLabel(t) {
+        return SPECIAL_LABELS[t] || String(t);
+      }
+      function matchKey(m) { return m.seq.id + ":" + m.start; }
+
+      // 入力の並びが一致する開始位置を、すべての配列から返す（各循環対応、未判明は一致しない、?は一致する）
+      function findMatches() {
+        if (input.length === 0) return [];
+        var found = [];
+        visibleSequences().forEach(function (seq) {
+          for (var s = 0; s < seq.total; s++) {
+            var ok = true;
+            for (var i = 0; i < input.length; i++) {
+              var cell = seq.flow[(s + i) % seq.total];
+              if (cell.values.indexOf(input[i]) === -1) { ok = false; break; }
+            }
+            if (ok) found.push({ seq: seq, start: s });
+          }
+        });
+        return found;
+      }
+
+      function renderHistory() {
+        historyEl.innerHTML = "";
+        if (input.length === 0) {
+          var span = document.createElement("span");
+          span.className = "empty";
+          span.textContent = "まだ入力されていません。下の数字パッドからタップしてください。";
+          historyEl.appendChild(span);
+        } else {
+          input.forEach(function (n, i) {
+            if (i > 0) {
+              var sep = document.createElement("span");
+              sep.className = "sep";
+              sep.textContent = "→";
+              historyEl.appendChild(sep);
+            }
+            var chip = document.createElement("span");
+            chip.className = "num" + (SPECIAL_LABELS[n] ? " special" : "");
+            chip.title = cardFull(n);
+            chip.textContent = tokenLabel(n);
+            var sm = document.createElement("small");
+            sm.textContent = cardChara(n);
+            chip.appendChild(sm);
+            historyEl.appendChild(chip);
+          });
+        }
+        undoBtn.disabled = input.length === 0;
+        clearBtn.disabled = input.length === 0;
+      }
+
+      function renderResults(matches) {
+        resultsEl.innerHTML = "";
+        if (input.length === 0) {
+          countEl.innerHTML = "候補 <small>—</small>";
+          detailEl.textContent = "数字を入力すると検索が始まります（対象：" + filterLabel() + "・" + visibleSequences().length + "本）";
+          var empty = document.createElement("div");
+          empty.className = "empty-state";
+          empty.innerHTML = "出た数字を順に入力してください。<br>たとえば <strong>18 → 29 → 11</strong> と入れると、配列①の先頭が候補に残ります。";
+          resultsEl.appendChild(empty);
+          return;
+        }
+        countEl.innerHTML = "候補 " + matches.length + "<small> 件</small>";
+        detailEl.textContent = "入力 " + input.length + " 件（" + input.map(tokenLabel).join(" → ") + "）／対象：" + filterLabel() + "・" + visibleSequences().length + "本";
+        if (matches.length === 0) {
+          var none = document.createElement("div");
+          none.className = "empty-state";
+          var noneHead = document.createElement("strong");
+          noneHead.textContent = "一致する位置がありません。";
+          none.appendChild(noneHead);
+          none.appendChild(document.createElement("br"));
+          none.appendChild(document.createTextNode(
+            "入力の順番や数字を確認するか、「1つ戻す」で直前の入力を取り消してください。弾・配列種別の絞り込み（現在：" + filterLabel() + "）で対象外になっている可能性もあります。"
+          ));
+          resultsEl.appendChild(none);
+          return;
+        }
+        var list = document.createElement("div");
+        list.className = "candidates";
+        matches.forEach(function (m) {
+          var seq = m.seq;
+          var start = m.start;
+          var key = matchKey(m);
+          var end = start + input.length - 1;
+          var card = document.createElement("button");
+          card.type = "button";
+          card.className = "candidate" + (selected === key ? " selected" : "");
+          card.setAttribute("aria-pressed", selected === key ? "true" : "false");
+
+          var where = document.createElement("div");
+          where.className = "where";
+          var pos = document.createElement("span");
+          pos.className = "pos";
+          pos.textContent = posLabel(seq, start) + " から";
+          var range = document.createElement("span");
+          range.className = "range";
+          range.textContent = "一致範囲：" + posLabel(seq, start) + " 〜 " + posLabel(seq, end);
+          var hint = document.createElement("span");
+          hint.className = "tap-hint";
+          hint.textContent = selected === key ? "表で強調中" : "タップで表を強調";
+          where.appendChild(pos);
+          where.appendChild(range);
+          where.appendChild(hint);
+          card.appendChild(where);
+
+          var label = document.createElement("div");
+          label.className = "next-label";
+          label.textContent = "次に来る数字（直後から10件）";
+          card.appendChild(label);
+
+          var nextList = document.createElement("div");
+          nextList.className = "next-list";
+          for (var k = 0; k < NEXT_COUNT; k++) {
+            var idx = start + input.length + k;
+            var cell = seq.flow[idx % seq.total];
+            var item = document.createElement("span");
+            item.className = "next-item" + (k === 0 ? " first" : "") +
+              (cell.unknown ? " unknown" : "") +
+              ((cell.special || (cell.candidate && cell.yellow)) ? " special" : "") +
+              (cell.uncertain ? " uncertain" : "");
+            var v = document.createElement("div");
+            v.className = "v" + (cell.red ? " red" : "");
+            if (cell.values.length > 1) {
+              v.innerHTML = '<span class="multi">' + valueText(cell) + "</span>";
+            } else {
+              v.textContent = valueText(cell);
+            }
+            var ch = document.createElement("div");
+            ch.className = "c";
+            ch.textContent = cell.unknown ? "空欄" : (cell.candidate ? "候補：" : cell.uncertain ? "不確か：" : "") + cell.values.map(cardChara).join("/");
+            var p = document.createElement("div");
+            p.className = "p";
+            p.textContent = seq.short + "・" + cell.no;
+            item.title = posLabel(seq, idx) + "：" + valueText(cell) +
+              (cell.unknown ? "" : " " + cell.values.map(cardFull).join(" / "));
+            item.appendChild(v);
+            item.appendChild(ch);
+            item.appendChild(p);
+            nextList.appendChild(item);
+          }
+          card.appendChild(nextList);
+
+          card.addEventListener("click", function () {
+            selected = (selected === key) ? null : key;
+            render();
+            if (selected !== null) scrollToCell(seq, start);
+          });
+          list.appendChild(card);
+        });
+        resultsEl.appendChild(list);
+      }
+
+      // 配列表（静的に1度だけ組み立て、ハイライトだけ更新する）
+      function buildGrid(seq, gridEl) {
+        gridEl.innerHTML = "";
+        seq.flow.forEach(function (cell, idx) {
+          var div = document.createElement("div");
+          div.className = "extra-cell" + (cell.unknown ? " unknown" : "") +
+            (cell.candidate ? " candidate" : "") + (cell.uncertain ? " uncertain" : "") +
+            (cell.special ? " special" : "") + (cell.yellow && !cell.special ? " yellow" : "");
+          div.title = posLabel(seq, idx) + "：" + valueText(cell) +
+            (cell.unknown ? "" : " " + cell.values.map(cardFull).join(" / "));
+          var no = document.createElement("span");
+          no.className = "no";
+          no.textContent = "NO." + cell.no;
+          div.appendChild(no);
+          var v = document.createElement("span");
+          v.textContent = cell.unknown ? "？" :
+            cell.special ? cell.special :
+            cell.candidate ? cell.values.join(",") :
+            cell.uncertain ? cell.values[0] + "?" : cell.values[0];
+          div.appendChild(v);
+          if (cell.special || cell.unknown || cell.candidate || cell.uncertain) {
+            var nm = document.createElement("span");
+            nm.className = "nm";
+            nm.textContent = cell.unknown ? "未判明" : cell.candidate ? "候補" : cell.uncertain ? "不確か" : cell.name;
+            div.appendChild(nm);
+          }
+          seq.cellEls[idx] = div;
+          gridEl.appendChild(div);
+        });
+      }
+
+      function renderTableHighlight(matches) {
+        SEQUENCES.forEach(function (seq) {
+          seq.cellEls.forEach(function (el) {
+            if (el) el.classList.remove("match", "start", "next-cell", "preview");
+          });
+        });
+        if (input.length === 0 || matches.length === 0) return;
+        var chosen = matches.filter(function (m) { return matchKey(m) === selected; });
+        var targets = chosen.length ? chosen : matches;
+        targets.forEach(function (m) {
+          var seq = m.seq;
+          var start = m.start;
+          for (var i = 0; i < input.length; i++) {
+            var el = seq.cellEls[(start + i) % seq.total];
+            if (el) el.classList.add("match");
+          }
+          var startEl = seq.cellEls[start % seq.total];
+          if (startEl) startEl.classList.add("start");
+          var nextEl = seq.cellEls[(start + input.length) % seq.total];
+          if (nextEl) nextEl.classList.add("next-cell");
+          if (targets.length === 1) {
+            for (var k = 1; k < NEXT_COUNT; k++) {
+              var pel = seq.cellEls[(start + input.length + k) % seq.total];
+              if (pel) pel.classList.add("preview");
+            }
+          }
+        });
+      }
+
+      function scrollToCell(seq, idx) {
+        var el = seq.cellEls[idx % seq.total];
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "center", inline: "center" });
+      }
+
+      function render() {
+        var matches = findMatches();
+        if (selected !== null && !matches.some(function (m) { return matchKey(m) === selected; })) selected = null;
+        renderHistory();
+        renderResults(matches);
+        renderTableHighlight(matches);
+      }
+
+      function setInput(next, fromText) {
+        input = next;
+        selected = null;
+        if (!fromText) textInput.value = input.join(" ");
+        render();
+      }
+
+      // 数字パッド 1〜29
+      for (var n = 1; n <= 29; n++) {
+        (function (num) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.title = num + " " + cardFull(num);
+          btn.setAttribute("aria-label", num + " " + cardFull(num) + " を入力に追加");
+          var pn = document.createElement("span");
+          pn.className = "pn";
+          pn.textContent = num;
+          var pc = document.createElement("span");
+          pc.className = "pc";
+          pc.textContent = cardChara(num);
+          btn.appendChild(pn);
+          btn.appendChild(pc);
+          btn.addEventListener("click", function () {
+            setInput(input.concat([num]), false);
+          });
+          padEl.appendChild(btn);
+        })(n);
+      }
+
+      document.querySelectorAll(".pad-special button").forEach(function (btn) {
+        btn.title = btn.getAttribute("data-token") + " " + cardFull(btn.getAttribute("data-token"));
+        btn.addEventListener("click", function () {
+          setInput(input.concat([btn.getAttribute("data-token")]), false);
+        });
+      });
+
+      undoBtn.addEventListener("click", function () {
+        setInput(input.slice(0, -1), false);
+      });
+      clearBtn.addEventListener("click", function () {
+        setInput([], false);
+      });
+
+      // テキスト入力：スペース・カンマ区切りの数字をそのまま反映
+      textInput.addEventListener("input", function () {
+        var tokens = textInput.value.split(/[^0-9]+/).filter(function (t) { return t !== ""; });
+        var nums = [];
+        for (var i = 0; i < tokens.length; i++) {
+          if (SPECIAL_LABELS[tokens[i]]) { nums.push(tokens[i]); continue; }
+          var v = parseInt(tokens[i], 10);
+          if (v >= 1 && v <= 29) nums.push(v);
+        }
+        setInput(nums, true);
+      });
+
+      (function buildCardList() {
+        var grid = document.getElementById("card-grid");
+        for (var i = 1; i <= 30; i++) {
+          var c = CARD_INFO[i];
+          var div = document.createElement("div");
+          var no = document.createElement("span");
+          no.className = "no";
+          no.textContent = (i < 10 ? "0" : "") + i + " ";
+          var rar = document.createElement("span");
+          rar.className = "rar";
+          rar.textContent = c[0] + " ";
+          var nm = document.createElement("span");
+          nm.textContent = c[1] + " ";
+          var ch = document.createElement("span");
+          ch.className = "ch";
+          ch.textContent = c[2];
+          div.appendChild(no); div.appendChild(rar); div.appendChild(nm); div.appendChild(ch);
+          grid.appendChild(div);
+        }
+      })();
+
+      // ---- 自動登録 ----
+      var registerInput = document.getElementById("register-input");
+      var registerResult = document.getElementById("register-result");
+      var registerStatus = document.getElementById("register-status");
+      var undoRegisterBtn = document.getElementById("register-undo-btn");
+
+      function tokenValues(tok) {
+        if (tok && tok.candidates) return tok.candidates;
+        if (tok && typeof tok === "object" && "v" in tok) return [tok.v];
+        return [tok];
+      }
+      function tokenText(tok) {
+        var text = tokenValues(tok).map(tokenLabel).join(" / ");
+        return (tok && tok.uncertain) ? text + "?" : text;
+      }
+      function cellRawValues(cell) {
+        if (cell === null || cell === undefined) return null;
+        if (cell.candidates) return cell.candidates;
+        if (typeof cell === "object" && "v" in cell) return [cell.v];
+        return [cell];
+      }
+      function cloneTok(tok) {
+        if (tok && tok.candidates) return { candidates: tok.candidates.slice() };
+        if (tok && typeof tok === "object" && "v" in tok) return { v: tok.v, uncertain: !!tok.uncertain };
+        return tok;
+      }
+      function parseSingleToken(part) {
+        if (SPECIAL_NAMES[part]) return part;
+        if (part === "30") return "030";
+        if (!/^\d+$/.test(part)) return null;
+        var v = parseInt(part, 10);
+        return (v >= 1 && v <= 29) ? v : null;
+      }
+      function parseRegisterInput(text) {
+        var normalized = String(text || "").replace(/[０-９]/g, function (c) {
+          return String.fromCharCode(c.charCodeAt(0) - 0xFEE0);
+        });
+        var chunks = normalized.split(/[\s,、，;；・]+/).filter(function (t) { return t !== ""; });
+        var tokens = [], errors = [];
+        chunks.forEach(function (chunk) {
+          var parts = chunk.split("/").filter(function (t) { return t !== ""; });
+          var uncertain = false;
+          var vals = parts.map(function (part) {
+            if (/[?？]$/.test(part)) { uncertain = true; part = part.replace(/[?？]$/, ""); }
+            return parseSingleToken(part);
+          });
+          if (vals.length === 0 || vals.indexOf(null) !== -1 || (uncertain && vals.length > 1)) { errors.push(chunk); return; }
+          tokens.push(vals.length === 1 ? (uncertain ? { v: vals[0], uncertain: true } : vals[0]) : { candidates: vals });
+        });
+        return { tokens: tokens, errors: errors };
+      }
+
+      function isCircular(seq) {
+        return seq.base && seq.id !== "extra4" && seq.id !== "extra5" && seq.total === 100;
+      }
+      // 番号列が矛盾なくはまる位置を全配列から探す。
+      // known=既知セルとの一致数（重なりの証拠）、fills=空欄・延長・候補の絞り込みで新たに記録できる数
+      function findAlignments(tokens, series, arrayType) {
+        var L = tokens.length, out = [];
+        SEQUENCES.filter(function (seq) {
+          return seq.series === series && seq.arrayType === arrayType;
+        }).forEach(function (seq) {
+          var circular = isCircular(seq);
+          var offsets = [];
+          if (circular) { for (var o = 0; o < seq.total; o++) offsets.push(o); }
+          else { for (var o2 = -(L - 1); o2 < seq.total; o2++) offsets.push(o2); }
+          offsets.forEach(function (offset) {
+            var known = 0, fills = 0, conflicts = 0;
+            for (var i = 0; i < L; i++) {
+              var pos = offset + i;
+              var cell;
+              if (circular) cell = seq.cells[((pos % seq.total) + seq.total) % seq.total];
+              else if (pos < 0 || pos >= seq.total) { fills++; continue; }
+              else cell = seq.cells[pos];
+              var cv = cellRawValues(cell);
+              if (cv === null) { fills++; continue; }
+              var tv = tokenValues(tokens[i]);
+              var inter = cv.filter(function (v) { return tv.indexOf(v) !== -1; });
+              if (inter.length === 0) conflicts++;
+              else {
+                known++;
+                if (inter.length < cv.length) fills++; // 候補が絞り込める
+                if (cell && cell.uncertain && !(tokens[i] && tokens[i].uncertain)) fills++; // ?を確定できる
+              }
+            }
+            if (conflicts === 0) out.push({ seq: seq, offset: offset, known: known, fills: fills, circular: circular });
+          });
+        });
+        return out;
+      }
+      function placementLabel(al, tokens) {
+        var seq = al.seq;
+        var prefix = "【" + seq.series + "・" + typeLabel(seq.arrayType) + "】";
+        if (al.circular) {
+          var startNo = ((al.offset % seq.total) + seq.total) % seq.total + 1;
+          var endNo = ((al.offset + tokens.length - 1) % seq.total + seq.total) % seq.total + 1;
+          return prefix + seq.label + " NO." + startNo + "〜NO." + endNo;
+        }
+        var shift = Math.max(0, -al.offset);
+        return prefix + seq.label + " NO." + (shift + al.offset + 1) + "〜NO." + (shift + al.offset + tokens.length) +
+          (al.offset < 0 ? "（先頭に" + (-al.offset) + "件延長）" : "") +
+          (al.offset + tokens.length > seq.total ? "（末尾に" + (al.offset + tokens.length - seq.total) + "件延長）" : "");
+      }
+
+      function showResult(kind, title, lines, choices) {
+        registerResult.innerHTML = "";
+        var box = document.createElement("div");
+        box.className = "result-box" + (kind ? " " + kind : "");
+        var head = document.createElement("strong");
+        head.textContent = title;
+        box.appendChild(head);
+        if (lines && lines.length) {
+          var ul = document.createElement("ul");
+          lines.forEach(function (line) {
+            var li = document.createElement("li");
+            li.textContent = line;
+            ul.appendChild(li);
+          });
+          box.appendChild(ul);
+        }
+        if (choices && choices.length) {
+          var row = document.createElement("div");
+          row.className = "choice-row";
+          choices.forEach(function (choice) {
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "btn" + (choice.primary ? " primary" : "");
+            btn.textContent = choice.label;
+            btn.addEventListener("click", choice.fn);
+            row.appendChild(btn);
+          });
+          box.appendChild(row);
+        }
+        registerResult.appendChild(box);
+        box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+
+      function reflectInSearch(tokens) {
+        if (tokens.every(function (t) { return !(t && t.candidates); })) {
+          setInput(tokens.map(function (t) { return tokenValues(t)[0]; }), false);
+          return true;
+        }
+        return false;
+      }
+
+      function focusFilter(series, arrayType) {
+        regState.filter = { series: series, arrayType: arrayType };
+      }
+      function applyPlacement(tokens, al) {
+        var seq = al.seq;
+        snapshot(placementLabel(al, tokens) + "への登録");
+        var changes = [];
+        var newCells;
+        if (al.circular) {
+          newCells = JSON.parse(JSON.stringify(seq.cells));
+          tokens.forEach(function (tok, i) {
+            var idx = ((al.offset + i) % seq.total + seq.total) % seq.total;
+            var cv = cellRawValues(newCells[idx]);
+            if (cv === null) {
+              newCells[idx] = cloneTok(tok);
+              changes.push(seq.label + " NO." + (idx + 1) + " = " + tokenText(tok) + "（空欄に記録）");
+            } else if (newCells[idx] && newCells[idx].uncertain && !(tok && tok.uncertain)) {
+              newCells[idx] = cloneTok(tok);
+              changes.push(seq.label + " NO." + (idx + 1) + " = " + tokenText(tok) + "（?を確定）");
+            } else {
+              var tv = tokenValues(tok);
+              var inter = cv.filter(function (v) { return tv.indexOf(v) !== -1; });
+              if (inter.length < cv.length) {
+                newCells[idx] = inter.length === 1 ? inter[0] : { candidates: inter };
+                changes.push(seq.label + " NO." + (idx + 1) + " の候補を " + inter.map(tokenLabel).join(" / ") + " に絞り込み");
+              }
+            }
+          });
+        } else {
+          var shift = Math.max(0, -al.offset);
+          var size = Math.max(seq.total, al.offset + tokens.length) + shift;
+          newCells = [];
+          for (var k = 0; k < size; k++) newCells.push(null);
+          seq.cells.forEach(function (cell, idx) { newCells[shift + idx] = JSON.parse(JSON.stringify(cell)); });
+          tokens.forEach(function (tok, i) {
+            var idx = shift + al.offset + i;
+            var cv = cellRawValues(newCells[idx]);
+            if (cv === null) {
+              newCells[idx] = cloneTok(tok);
+              changes.push(seq.label + " NO." + (idx + 1) + " = " + tokenText(tok) +
+                (al.offset + i < 0 || al.offset + i >= seq.total ? "（延長して記録）" : "（空欄に記録）"));
+            } else if (newCells[idx] && newCells[idx].uncertain && !(tok && tok.uncertain)) {
+              newCells[idx] = cloneTok(tok);
+              changes.push(seq.label + " NO." + (idx + 1) + " = " + tokenText(tok) + "（?を確定）");
+            } else {
+              var tv = tokenValues(tok);
+              var inter = cv.filter(function (v) { return tv.indexOf(v) !== -1; });
+              if (inter.length < cv.length) {
+                newCells[idx] = inter.length === 1 ? inter[0] : { candidates: inter };
+                changes.push(seq.label + " NO." + (idx + 1) + " の候補を " + inter.map(tokenLabel).join(" / ") + " に絞り込み");
+              }
+            }
+          });
+        }
+        if (seq.base) {
+          regState.modified[seq.id] = newCells;
+        } else {
+          regState.extras.forEach(function (ex) { if (ex.id === seq.id) ex.cells = newCells; });
+        }
+        focusFilter(seq.series, seq.arrayType);
+        saveState();
+        rebuildAll();
+        var reflected = reflectInSearch(tokens);
+        showResult("", "登録しました：" + placementLabel(al, tokens) + "へ統合・記録", changes.concat([
+          "既知の並びと" + al.known + "件重なり、新たに" + al.fills + "件を記録しました。",
+          reflected ? "検索欄にも同じ並びを入れたので、候補と次の数字で確認できます。" : "候補を含む並びのため、検索欄への自動反映はしていません。"
+        ]));
+      }
+
+      function registerAsNewExtra(tokens, series, arrayType) {
+        var label = "追加配列" + regState.nextExtraNum;
+        snapshot(label + "の新規登録");
+        regState.extras.push({
+          id: "user" + Date.now().toString(36),
+          label: label,
+          series: series,
+          arrayType: arrayType,
+          cells: tokens.map(cloneTok)
+        });
+        regState.nextExtraNum++;
+        focusFilter(series, arrayType);
+        saveState();
+        rebuildAll();
+        var reflected = reflectInSearch(tokens);
+        showResult("", "登録しました：【" + series + "・" + typeLabel(arrayType) + "】新しい「" + label + "」（" + tokens.length + "位置）として記録", [
+          "並び：" + tokens.map(tokenText).join(" → "),
+          reflected ? "検索欄にも同じ並びを入れたので、候補と次の数字で確認できます。" : "候補を含む並びのため、検索欄への自動反映はしていません。"
+        ]);
+      }
+
+      function registerTokens(tokens, series, arrayType) {
+        if (tokens.length === 0) {
+          showResult("error", "番号列が空です", ["番号列を入力するか、画像から読み取って確認してから登録してください。"]);
+          return;
+        }
+        var als = findAlignments(tokens, series, arrayType);
+        var full = als.filter(function (a) { return a.fills === 0; });
+        if (full.length > 0) {
+          focusFilter(series, arrayType);
+          saveState();
+          rebuildAll();
+          reflectInSearch(tokens);
+          showResult("", "すでに記録済みの並びです（完全一致）", full.slice(0, 5).map(function (a) {
+            return placementLabel(a, tokens) + " と完全に重なります。同じものとして扱い、新規登録はしませんでした。";
+          }).concat(full.length > 5 ? ["ほか" + (full.length - 5) + "か所でも完全一致します。"] : []));
+          return;
+        }
+        var anchored = als.filter(function (a) { return a.known >= 2 && a.fills > 0; })
+          .sort(function (a, b) { return (b.known - a.known) || (a.fills - b.fills); });
+        if (anchored.length > 0) {
+          var best = anchored[0];
+          var ties = anchored.filter(function (a) { return a.known === best.known && a.fills === best.fills; });
+          if (ties.length === 1) { applyPlacement(tokens, best); return; }
+          showResult("warn", "はまる位置が複数あります。推測で決めずに選んでください",
+            ties.slice(0, 8).map(function (a) {
+              return placementLabel(a, tokens) + "（既知と" + a.known + "件一致、新規記録" + a.fills + "件）";
+            }),
+            ties.slice(0, 8).map(function (a) {
+              return { label: placementLabel(a, tokens) + "へ記録", primary: true, fn: function () { applyPlacement(tokens, a); } };
+            }).concat([{ label: "新しい追加配列として登録", fn: function () { registerAsNewExtra(tokens, series, arrayType); } }]));
+          return;
+        }
+        var weak = als.filter(function (a) { return a.known === 1 && a.fills > 0; })
+          .sort(function (a, b) { return a.fills - b.fills; });
+        if (weak.length > 0 && tokens.length >= 2) {
+          showResult("warn", "既知の並びとの重なりが1件だけのため、自動では確定しません",
+            weak.slice(0, 8).map(function (a) {
+              return placementLabel(a, tokens) + "（既知と1件一致、新規記録" + a.fills + "件）";
+            }).concat(["心当たりの位置があれば選んでください。なければ新しい追加配列として登録できます。"]),
+            weak.slice(0, 8).map(function (a) {
+              return { label: placementLabel(a, tokens) + "へ記録", fn: function () { applyPlacement(tokens, a); } };
+            }).concat([{ label: "新しい追加配列として登録", primary: true, fn: function () { registerAsNewExtra(tokens, series, arrayType); } }]));
+          return;
+        }
+        registerAsNewExtra(tokens, series, arrayType);
+      }
+
+      document.getElementById("register-btn").addEventListener("click", function () {
+        var parsed = parseRegisterInput(registerInput.value);
+        if (parsed.errors.length > 0) {
+          showResult("error", "読み取れない入力があります：" + parsed.errors.join("、"),
+            ["番号は1〜29、特殊トークンは001・002・003・004・005・009・010・030、候補は 7/8、不確かな値は 14? の形で入力してください。"]);
+          return;
+        }
+        var newSeries = registerSeriesNewEl.value.trim().slice(0, 30);
+        var series = newSeries || registerSeriesEl.value || "S2Ex";
+        if (newSeries && allSeries().indexOf(newSeries) === -1) {
+          regState.customSeries = (regState.customSeries || []).concat([newSeries]);
+          saveState();
+        }
+        registerTokens(parsed.tokens, series, validArrayType(registerTypeEl.value));
+        registerSeriesNewEl.value = "";
+      });
+
+      undoRegisterBtn.addEventListener("click", function () {
+        var last = regState.undoStack.pop();
+        if (!last) {
+          showResult("warn", "取り消せる登録がありません", []);
+          return;
+        }
+        regState.modified = last.modified;
+        regState.extras = last.extras;
+        regState.meta = sanitizeMeta(last.meta);
+        regState.customSeries = sanitizeSeriesList(last.customSeries);
+        regState.nextExtraNum = last.nextExtraNum;
+        saveState();
+        rebuildAll();
+        showResult("", "取り消しました：" + last.label, ["登録前の状態に戻しました。"]);
+      });
+
+      // ---- JSON 書き出し／読み込み／全消去 ----
+      var ioText = document.getElementById("io-text");
+      function sanitizeCells(arr) {
+        if (!Array.isArray(arr) || arr.length === 0 || arr.length > 1000) return null;
+        var out = [];
+        for (var i = 0; i < arr.length; i++) {
+          var cell = arr[i];
+          if (cell === null) { out.push(null); continue; }
+          if (cell && typeof cell === "object" && "v" in cell) {
+            var uv = parseSingleToken(String(cell.v));
+            if (uv === null) return null;
+            out.push(cell.uncertain ? { v: uv, uncertain: true } : uv);
+            continue;
+          }
+          if (cell && Array.isArray(cell.candidates)) {
+            var vals = cell.candidates.map(function (v) {
+              return parseSingleToken(typeof v === "number" && v >= 1 && v <= 29 ? String(v) : String(v));
+            });
+            if (vals.length === 0 || vals.indexOf(null) !== -1) return null;
+            out.push(vals.length === 1 ? vals[0] : { candidates: vals });
+            continue;
+          }
+          var single = (typeof cell === "number" && cell >= 1 && cell <= 29) ? cell : parseSingleToken(String(cell));
+          if (single === null) return null;
+          out.push(single);
+        }
+        return out;
+      }
+      function importData(data) {
+        if (!data || typeof data !== "object") throw new Error("JSONの形が違います");
+        var modified = {};
+        if (data.modified && typeof data.modified === "object") {
+          Object.keys(data.modified).forEach(function (id) {
+            var def = SEQ_DEFS.filter(function (d) { return d.id === id; })[0];
+            if (!def) return;
+            var cells = sanitizeCells(data.modified[id]);
+            if (!cells) throw new Error(id + " のデータが不正です");
+            modified[id] = cells;
+          });
+        }
+        var extras = [];
+        if (Array.isArray(data.extras)) {
+          data.extras.forEach(function (ex, i) {
+            var cells = ex && sanitizeCells(ex.cells);
+            if (!cells) throw new Error("追加配列" + (i + 1) + " のデータが不正です");
+            extras.push({
+              id: "user" + Date.now().toString(36) + i,
+              label: (ex.label && String(ex.label).slice(0, 30)) || ("追加配列" + (6 + i)),
+              series: String(ex.series || "S2Ex").trim().slice(0, 30) || "S2Ex",
+              arrayType: validArrayType(ex.arrayType),
+              cells: cells
+            });
+          });
+        }
+        snapshot("JSON読み込み前の状態");
+        regState.modified = modified;
+        regState.extras = extras;
+        // 旧形式JSON（meta/customSeriesなし）は既定のS2Ex・通常配列として読み込む
+        regState.meta = sanitizeMeta(data.meta);
+        regState.customSeries = sanitizeSeriesList(data.customSeries);
+        extras.forEach(function (ex) {
+          if (ex.series !== "S2Ex" && regState.customSeries.indexOf(ex.series) === -1) regState.customSeries.push(ex.series);
+        });
+        Object.keys(regState.meta).forEach(function (id) {
+          var name = regState.meta[id].series;
+          if (name !== "S2Ex" && regState.customSeries.indexOf(name) === -1) regState.customSeries.push(name);
+        });
+        if (data.filter && typeof data.filter === "object") {
+          regState.filter = {
+            series: String(data.filter.series || "all").trim().slice(0, 30) || "all",
+            arrayType: ["all", "normal", "tours"].indexOf(data.filter.arrayType) !== -1 ? data.filter.arrayType : "all"
+          };
+        } else {
+          regState.filter = { series: "all", arrayType: "all" };
+        }
+        if (typeof data.nextExtraNum === "number" && data.nextExtraNum >= 6) regState.nextExtraNum = data.nextExtraNum;
+        saveState();
+        rebuildAll();
+        showResult("", "JSONを読み込みました", [
+          "既存配列への記録：" + Object.keys(modified).length + "本／追加配列：" + extras.length + "本／弾・種別の設定：" + Object.keys(regState.meta).length + "本分",
+          "検索・次の数字・配列表に反映済みです。"
+        ]);
+      }
+      document.getElementById("export-btn").addEventListener("click", function () {
+        var fullMeta = {};
+        SEQUENCES.filter(function (seq) { return seq.base; }).forEach(function (seq) {
+          fullMeta[seq.id] = { series: seq.series, arrayType: seq.arrayType };
+        });
+        var data = {
+          version: 2,
+          modified: regState.modified,
+          meta: fullMeta,
+          customSeries: regState.customSeries || [],
+          filter: regState.filter,
+          extras: regState.extras,
+          nextExtraNum: regState.nextExtraNum,
+          exportedAt: new Date().toISOString()
+        };
+        ioText.value = JSON.stringify(data, null, 2);
+        ioText.select();
+        try {
+          var blob = new Blob([ioText.value], { type: "application/json" });
+          var a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = "hairetsu-register.json";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+        } catch (e) { /* ダウンロード不可の環境ではテキストのコピーで対応 */ }
+        showResult("", "JSONを書き出しました", ["ファイルのダウンロードと、下の欄への表示を行いました。コピーして別の端末で読み込めます。"]);
+      });
+      document.getElementById("import-btn").addEventListener("click", function () {
+        try { importData(JSON.parse(ioText.value)); }
+        catch (e) { showResult("error", "読み込めませんでした", [String(e && e.message || e)]); }
+      });
+      document.getElementById("import-file").addEventListener("change", function (ev) {
+        var file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        file.text().then(function (text) {
+          ioText.value = text;
+          importData(JSON.parse(text));
+        }).catch(function (e) {
+          showResult("error", "読み込めませんでした", [String(e && e.message || e)]);
+        });
+        ev.target.value = "";
+      });
+      var resetBtn = document.getElementById("reset-btn");
+      var resetArmed = false;
+      resetBtn.addEventListener("click", function () {
+        if (!resetArmed) {
+          resetArmed = true;
+          resetBtn.textContent = "本当にすべて消す（もう一度押す）";
+          setTimeout(function () { resetArmed = false; resetBtn.textContent = "登録データをすべて消す"; }, 5000);
+          return;
+        }
+        resetArmed = false;
+        resetBtn.textContent = "登録データをすべて消す";
+        snapshot("登録データ全消去前の状態");
+        regState.modified = {};
+        regState.extras = [];
+        regState.meta = {};
+        regState.customSeries = [];
+        regState.filter = { series: "all", arrayType: "all" };
+        regState.nextExtraNum = 6;
+        saveState();
+        rebuildAll();
+        showResult("", "登録データをすべて消しました", ["初期データだけの状態に戻りました。「直前の登録を取り消す」で消去前にも戻せます。"]);
+      });
+
+      // ---- 画像プレビュー＋OCR ----
+      var dropzone = document.getElementById("register-dropzone");
+      var previewImg = document.getElementById("register-preview");
+      var fnameEl = document.getElementById("register-fname");
+      var dropText = document.getElementById("dropzone-text");
+      var ocrBtn = document.getElementById("ocr-btn");
+      var currentImageUrl = null;
+      function setImage(file) {
+        if (!file || !/^image\//.test(file.type)) {
+          showResult("error", "画像ファイルではありません", ["カード写真や表のスクリーンショット画像を選んでください。"]);
+          return;
+        }
+        if (currentImageUrl) URL.revokeObjectURL(currentImageUrl);
+        currentImageUrl = URL.createObjectURL(file);
+        previewImg.src = currentImageUrl;
+        previewImg.hidden = false;
+        fnameEl.textContent = file.name || "貼り付けた画像";
+        dropText.textContent = "プレビューを確認しながら、左の番号列を入力して登録してください";
+        ocrBtn.disabled = false;
+      }
+      document.getElementById("register-image").addEventListener("change", function (ev) {
+        if (ev.target.files && ev.target.files[0]) setImage(ev.target.files[0]);
+      });
+      ["dragenter", "dragover"].forEach(function (type) {
+        dropzone.addEventListener(type, function (ev) { ev.preventDefault(); dropzone.classList.add("dragging"); });
+      });
+      ["dragleave", "drop"].forEach(function (type) {
+        dropzone.addEventListener(type, function (ev) { ev.preventDefault(); dropzone.classList.remove("dragging"); });
+      });
+      dropzone.addEventListener("drop", function (ev) {
+        var file = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
+        if (file) setImage(file);
+      });
+      document.addEventListener("paste", function (ev) {
+        var items = ev.clipboardData && ev.clipboardData.items;
+        if (!items) return;
+        for (var i = 0; i < items.length; i++) {
+          if (/^image\//.test(items[i].type)) {
+            ev.preventDefault();
+            setImage(items[i].getAsFile());
+            break;
+          }
+        }
+      });
+      var tesseractLoading = null;
+      function loadTesseract() {
+        if (window.Tesseract) return Promise.resolve(window.Tesseract);
+        if (tesseractLoading) return tesseractLoading;
+        tesseractLoading = new Promise(function (resolve, reject) {
+          var script = document.createElement("script");
+          script.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+          script.integrity = "sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F";
+          script.crossOrigin = "anonymous";
+          script.onload = function () { resolve(window.Tesseract); };
+          script.onerror = function () { reject(new Error("OCRライブラリを読み込めませんでした（通信環境を確認してください）")); };
+          document.head.appendChild(script);
+        });
+        return tesseractLoading;
+      }
+      ocrBtn.addEventListener("click", function () {
+        if (!currentImageUrl) return;
+        ocrBtn.disabled = true;
+        showResult("warn", "画像から番号を読み取っています…", ["初回はOCRライブラリの読み込みに時間がかかります。"]);
+        loadTesseract().then(function (Tesseract) {
+          return Tesseract.recognize(currentImageUrl, "eng");
+        }).then(function (result) {
+          var text = (result && result.data && result.data.text) || "";
+          var found = (text.match(/\d{1,3}/g) || []).filter(function (t) {
+            return parseSingleToken(t) !== null;
+          });
+          if (found.length === 0) {
+            showResult("warn", "番号を読み取れませんでした", [
+              "カード写真のキャラ名からは番号を自動判定できません。プレビューを見ながら番号列を手入力してください。",
+              "表のスクリーンショットでも、NO.の列の数字が混ざることがあります。"
+            ]);
+          } else {
+            registerInput.value = found.join(", ");
+            showResult("warn", "読み取り結果を番号列に入れました（" + found.length + "件）", [
+              "誤読やNO.列の混入があり得るので、プレビューと見比べて修正してから「自動登録する」を押してください。"
+            ]);
+            registerInput.focus();
+          }
+        }).catch(function (e) {
+          showResult("error", "OCRに失敗しました", [
+            String(e && e.message || e),
+            "プレビューを見ながら番号列を手入力して登録してください。"
+          ]);
+        }).then(function () { ocrBtn.disabled = false; });
+      });
+
+      // ---- 全体の再構築（登録のたびに検索・表へ反映）----
+      function knownCount(seq) {
+        return seq.flow.filter(function (c) { return !c.unknown && !c.uncertain; }).length;
+      }
+      function uncertainCount(seq) {
+        return seq.flow.filter(function (c) { return c.uncertain; }).length;
+      }
+
+      var filterMessage = "";
+      function renderFilterUI() {
+        var seriesList = allSeries();
+        var f = regState.filter || { series: "all", arrayType: "all" };
+        if (f.series !== "all" && seriesList.indexOf(f.series) === -1) {
+          f.series = "all";
+          regState.filter = f;
+        }
+        filterSeriesEl.innerHTML = "";
+        var allOpt = document.createElement("option");
+        allOpt.value = "all";
+        allOpt.textContent = "すべての弾";
+        filterSeriesEl.appendChild(allOpt);
+        seriesList.forEach(function (name) {
+          var opt = document.createElement("option");
+          opt.value = name;
+          opt.textContent = name;
+          filterSeriesEl.appendChild(opt);
+        });
+        filterSeriesEl.value = f.series;
+        document.querySelectorAll("[data-filter-type]").forEach(function (btn) {
+          btn.setAttribute("aria-pressed", btn.getAttribute("data-filter-type") === f.arrayType ? "true" : "false");
+        });
+        var prevReg = registerSeriesEl.value;
+        registerSeriesEl.innerHTML = "";
+        seriesList.forEach(function (name) {
+          var opt = document.createElement("option");
+          opt.value = name;
+          opt.textContent = name;
+          registerSeriesEl.appendChild(opt);
+        });
+        if (seriesList.indexOf(prevReg) !== -1) registerSeriesEl.value = prevReg;
+        else if (f.series !== "all") registerSeriesEl.value = f.series;
+        else if (seriesList.indexOf("S2Ex") !== -1) registerSeriesEl.value = "S2Ex";
+      }
+      function countsOf(seqs) {
+        return {
+          books: seqs.length,
+          cells: seqs.reduce(function (a, x) { return a + x.total; }, 0),
+          known: seqs.reduce(function (a, x) { return a + knownCount(x); }, 0),
+          uncertain: seqs.reduce(function (a, x) { return a + uncertainCount(x); }, 0)
+        };
+      }
+      function countsText(c) {
+        return c.books + "本・" + c.cells + "位置（判明" + c.known +
+          (c.uncertain ? "・?" + c.uncertain : "") + "・未判明" + (c.cells - c.known - c.uncertain) + "）";
+      }
+      function renderFlowAndCounts() {
+        var visible = visibleSequences();
+        var flowEl = document.getElementById("flow");
+        flowEl.innerHTML = "";
+        visible.forEach(function (seq) {
+          var chip = document.createElement("span");
+          chip.className = "step";
+          chip.textContent = seq.label + "（" + seq.series + "・" + (seq.arrayType === "tours" ? "ツアーズ" : "通常") + "）";
+          flowEl.appendChild(chip);
+        });
+        var note = document.createElement("span");
+        note.className = "note";
+        note.textContent = "対象：" + filterLabel() + " — " + countsText(countsOf(visible)) +
+          "／全体 " + countsText(countsOf(SEQUENCES)) +
+          "。各配列は別々の並びで、列同士はつながっていません。空欄は未判明としてNO.を保持し、検索では一致しません。「?」付きは不確かな値で、その値では検索に一致します。";
+        flowEl.appendChild(note);
+        filterCountEl.innerHTML = "";
+        var strong = document.createElement("strong");
+        strong.textContent = "現在の対象：" + filterLabel() + " — " + countsText(countsOf(visible));
+        filterCountEl.appendChild(strong);
+        filterCountEl.appendChild(document.createTextNode(
+          "（全体 " + countsText(countsOf(SEQUENCES)) + "）" + (filterMessage ? "　" + filterMessage : "")
+        ));
+        var emptyEl = document.getElementById("table-empty");
+        if (visible.length === 0) {
+          emptyEl.hidden = false;
+          emptyEl.innerHTML = "<strong>この弾・種別の配列はまだありません。</strong><br>下の自動登録で弾・種別を選んで番号列を登録すると、ここに配列表が追加されます。";
+        } else {
+          emptyEl.hidden = true;
+          emptyEl.innerHTML = "";
+        }
+      }
+      function populateMeta(container, seq) {
+        container.innerHTML = "";
+        var badge = document.createElement("span");
+        badge.className = "badge";
+        badge.textContent = seq.series + "・" + typeLabel(seq.arrayType);
+        container.appendChild(badge);
+        function makeSelect(labelText, values, current, onChange) {
+          var label = document.createElement("label");
+          label.appendChild(document.createTextNode(labelText));
+          var sel = document.createElement("select");
+          sel.setAttribute("aria-label", seq.label + "の" + labelText + "を変更");
+          values.forEach(function (v) {
+            var opt = document.createElement("option");
+            opt.value = v[0];
+            opt.textContent = v[1];
+            sel.appendChild(opt);
+          });
+          sel.value = current;
+          sel.addEventListener("change", function () { onChange(sel.value); });
+          label.appendChild(sel);
+          container.appendChild(label);
+        }
+        function applyMeta(series, arrayType) {
+          snapshot(seq.label + "の弾・種別変更");
+          if (seq.base) {
+            regState.meta = regState.meta || {};
+            regState.meta[seq.id] = { series: series, arrayType: arrayType };
+          } else {
+            regState.extras.forEach(function (ex) {
+              if (ex.id === seq.id) { ex.series = series; ex.arrayType = arrayType; }
+            });
+          }
+          var f = regState.filter || { series: "all", arrayType: "all" };
+          if ((f.series !== "all" && f.series !== series) || (f.arrayType !== "all" && f.arrayType !== arrayType)) {
+            regState.filter = { series: "all", arrayType: "all" };
+            filterMessage = seq.label + "を【" + series + "・" + typeLabel(arrayType) + "】へ変更したため、絞り込みを「すべて」に戻しました。";
+          } else {
+            filterMessage = seq.label + "を【" + series + "・" + typeLabel(arrayType) + "】に変更しました。";
+          }
+          saveState();
+          rebuildAll();
+        }
+        makeSelect("弾", allSeries().map(function (name) { return [name, name]; }), seq.series, function (v) {
+          applyMeta(v, seq.arrayType);
+        });
+        makeSelect("種別", [["normal", "通常配列"], ["tours", "ツアーズ配列"]], seq.arrayType, function (v) {
+          applyMeta(seq.series, validArrayType(v));
+        });
+        var hint = document.createElement("span");
+        hint.textContent = "新しい弾へ移すときは、上の「新しい弾を追加」で先に弾を作ってください。";
+        container.appendChild(hint);
+      }
+      function ensureBaseSections() {
+        SEQ_DEFS.forEach(function (def) {
+          var head = document.getElementById("h-" + def.id);
+          var grid = document.getElementById("grid-" + def.id);
+          if (!head || !grid) return;
+          if (!head.parentElement.classList.contains("seq-section")) {
+            var section = document.createElement("div");
+            section.className = "seq-section";
+            section.setAttribute("data-seq-section", def.id);
+            head.parentElement.insertBefore(section, head);
+            var node = head;
+            while (node) {
+              var next = node.nextSibling;
+              section.appendChild(node);
+              if (node === grid) break;
+              node = next;
+            }
+          }
+          if (!document.getElementById("meta-" + def.id)) {
+            var meta = document.createElement("div");
+            meta.className = "seq-meta";
+            meta.id = "meta-" + def.id;
+            head.parentElement.insertBefore(meta, head.nextSibling);
+          }
+        });
+      }
+      filterSeriesEl.addEventListener("change", function () {
+        regState.filter = { series: filterSeriesEl.value, arrayType: (regState.filter || {}).arrayType || "all" };
+        filterMessage = "";
+        saveState();
+        rebuildAll();
+      });
+      document.querySelectorAll("[data-filter-type]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          regState.filter = {
+            series: (regState.filter || {}).series || "all",
+            arrayType: btn.getAttribute("data-filter-type")
+          };
+          filterMessage = "";
+          saveState();
+          rebuildAll();
+        });
+      });
+      function addNewSeries() {
+        var name = newSeriesInput.value.trim().slice(0, 30);
+        if (!name) {
+          filterMessage = "弾名を入力してください（例：S3Ex）。";
+          renderFlowAndCounts();
+          newSeriesInput.focus();
+          return;
+        }
+        if (allSeries().indexOf(name) !== -1) {
+          filterMessage = "弾「" + name + "」はすでに追加されています。";
+          renderFlowAndCounts();
+          return;
+        }
+        regState.customSeries = (regState.customSeries || []).concat([name]);
+        saveState();
+        newSeriesInput.value = "";
+        filterMessage = "弾「" + name + "」を追加しました。自動登録の弾にも選べます。";
+        rebuildAll();
+        registerSeriesEl.value = name;
+      }
+      document.getElementById("add-series-btn").addEventListener("click", addNewSeries);
+      newSeriesInput.addEventListener("keydown", function (ev) {
+        if (ev.key === "Enter") { ev.preventDefault(); addNewSeries(); }
+      });
+
+      function rebuildAll() {
+        buildSequences();
+        ensureBaseSections();
+        renderFilterUI();
+        SEQUENCES.forEach(function (seq) {
+          if (!seq.base) return;
+          var section = document.querySelector('[data-seq-section="' + seq.id + '"]');
+          if (section) section.style.display = isVisible(seq) ? "" : "none";
+          var metaEl = document.getElementById("meta-" + seq.id);
+          if (metaEl) populateMeta(metaEl, seq);
+          var gridEl = document.getElementById("grid-" + seq.id);
+          if (gridEl) buildGrid(seq, gridEl);
+          var head = document.getElementById("h-" + seq.id);
+          if (head) {
+            var uc = uncertainCount(seq);
+            var label = head.textContent
+              .replace(/判明\d+/, "判明" + knownCount(seq))
+              .replace(/\d+位置/, seq.total + "位置");
+            if (/・\?\d+/.test(label)) label = label.replace(/・\?\d+/, uc ? "・?" + uc : "");
+            else if (uc) label = label.replace(/）$/, "・?" + uc + "）");
+            head.textContent = label;
+          }
+        });
+        var container = document.getElementById("user-extra-container");
+        container.innerHTML = "";
+        SEQUENCES.filter(function (s) { return !s.base; }).forEach(function (seq) {
+          var section = document.createElement("div");
+          section.className = "seq-section";
+          section.setAttribute("data-seq-section", seq.id);
+          section.style.display = isVisible(seq) ? "" : "none";
+          var h = document.createElement("h3");
+          h.textContent = seq.label + "（" + seq.series + "・" + typeLabel(seq.arrayType) + "・" + seq.total + "位置・判明" + knownCount(seq) +
+            (uncertainCount(seq) ? "・?" + uncertainCount(seq) : "") + "・自動登録）";
+          var meta = document.createElement("div");
+          meta.className = "seq-meta";
+          populateMeta(meta, seq);
+          var p = document.createElement("p");
+          p.className = "sub";
+          p.textContent = "自動登録で追加された配列です。同じ弾・同じ種別の絞り込みで検索対象に含まれます。";
+          var grid = document.createElement("div");
+          grid.className = "extra-grid";
+          grid.setAttribute("aria-label", seq.label + "の表");
+          section.appendChild(h);
+          section.appendChild(meta);
+          section.appendChild(p);
+          section.appendChild(grid);
+          container.appendChild(section);
+          buildGrid(seq, grid);
+        });
+        renderFlowAndCounts();
+        var totalKnown = SEQUENCES.reduce(function (sum, s) { return sum + knownCount(s); }, 0);
+        var totalUncertain = SEQUENCES.reduce(function (sum, s) { return sum + uncertainCount(s); }, 0);
+        var totalCells = SEQUENCES.reduce(function (sum, s) { return sum + s.total; }, 0);
+        var modifiedLabels = Object.keys(regState.modified).map(function (id) {
+          var def = SEQ_DEFS.filter(function (d) { return d.id === id; })[0];
+          return def ? def.label : id;
+        });
+        registerStatus.innerHTML = "";
+        var strong = document.createElement("strong");
+        strong.textContent = "現在の対象（" + filterLabel() + "）：" + countsText(countsOf(visibleSequences())) +
+          "／全体：全" + SEQUENCES.length + "本・" + totalCells + "位置（判明" + totalKnown +
+          (totalUncertain ? "・?" + totalUncertain : "") + "）";
+        registerStatus.appendChild(strong);
+        registerStatus.appendChild(document.createTextNode(
+          "／既存配列への記録：" + (modifiedLabels.length ? modifiedLabels.join("、") : "なし") +
+          "／追加配列：" + (regState.extras.length ? regState.extras.map(function (e) { return e.label; }).join("、") : "なし") +
+          "。登録データはこのブラウザに保存され、リロード後も反映されます。配列表の説明文は初期データ基準で、登録分はセルと判明数に反映されます。"
+        ));
+        undoRegisterBtn.disabled = regState.undoStack.length === 0;
+        render();
+      }
+      rebuildAll();
+    </script>
+  </body>
+</html>
